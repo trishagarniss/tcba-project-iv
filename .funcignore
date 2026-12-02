@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.env
+.env.*
+!.env.example
+local.settings.json
+data/
+artifacts/
+*.joblib
+*.parquet
+.git/
+.github/
+adf/

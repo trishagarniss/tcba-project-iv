@@ -1,0 +1,51 @@
+ticker,company,sector_code,sector
+BBTN.JK,Bank Tabungan Negara,G,Financials
+BBRI.JK,Bank Rakyat Indonesia,G,Financials
+BBNI.JK,Bank Negara Indonesia,G,Financials
+BMRI.JK,Bank Mandiri,G,Financials
+BBCA.JK,Bank Central Asia,G,Financials
+BNGA.JK,CIMB Niaga,G,Financials
+NISP.JK,OCBC Indonesia,G,Financials
+BDMN.JK,Bank Danamon Indonesia,G,Financials
+PNBN.JK,Panin Bank,G,Financials
+MEGA.JK,Bank Mega,G,Financials
+ADMF.JK,Adira Dinamika Multi Finance,G,Financials
+BFIN.JK,BFI Finance Indonesia,G,Financials
+KLBF.JK,Kalbe Farma,F,Healthcare
+SIDO.JK,Industri Jamu dan Farmasi Sido Muncul,F,Healthcare
+MIKA.JK,Mitra Keluarga Karyasehat,F,Healthcare
+SILO.JK,Siloam International Hospitals,F,Healthcare
+DVLA.JK,Darya-Varia Laboratoria,F,Healthcare
+TSPC.JK,Tempo Scan Pacific,F,Healthcare
+KAEF.JK,Kimia Farma,F,Healthcare
+MERK.JK,Merck Indonesia,F,Healthcare
+PYFA.JK,Pyridam Farma,F,Healthcare
+SAME.JK,Sarana Meditama Metropolitan,F,Healthcare
+ICBP.JK,Indofood CBP Sukses Makmur,D,Consumer Non-Cyclicals
+INDF.JK,Indofood Sukses Makmur,D,Consumer Non-Cyclicals
+MYOR.JK,Mayora Indah,D,Consumer Non-Cyclicals
+UNVR.JK,Unilever Indonesia,D,Consumer Non-Cyclicals
+AALI.JK,Astra Agro Lestari,D,Consumer Non-Cyclicals
+CPIN.JK,Charoen Pokphand Indonesia,D,Consumer Non-Cyclicals
+HMSP.JK,HM Sampoerna,D,Consumer Non-Cyclicals
+AMRT.JK,Sumber Alfaria Trijaya,D,Consumer Non-Cyclicals
+CEKA.JK,Wilmar Cahaya Indonesia,D,Consumer Non-Cyclicals
+ULTJ.JK,Ultra Jaya Milk Industry,D,Consumer Non-Cyclicals
+BSDE.JK,Bumi Serpong Damai,H,Properties and Real Estate
+CTRA.JK,Ciputra Development,H,Properties and Real Estate
+PWON.JK,Pakuwon Jati,H,Properties and Real Estate
+SMRA.JK,Summarecon Agung,H,Properties and Real Estate
+LPKR.JK,Lippo Karawaci,H,Properties and Real Estate
+ASRI.JK,Alam Sutera Realty,H,Properties and Real Estate
+MKPI.JK,Metropolitan Kentjana,H,Properties and Real Estate
+DILD.JK,Intiland Development,H,Properties and Real Estate
+JRPT.JK,Jaya Real Property,H,Properties and Real Estate
+DUTI.JK,Duta Pertiwi,H,Properties and Real Estate
+MAPI.JK,Mitra Adiperkasa,E,Consumer Cyclicals
+ERAA.JK,Erajaya Swasembada,E,Consumer Cyclicals
+GJTL.JK,Gajah Tunggal,E,Consumer Cyclicals
+RALS.JK,Ramayana Lestari Sentosa,E,Consumer Cyclicals
+AUTO.JK,Astra Otoparts,E,Consumer Cyclicals
+SMSM.JK,Selamat Sempurna,E,Consumer Cyclicals
+ACES.JK,Aspirasi Hidup Indonesia,E,Consumer Cyclicals
+MNCN.JK,Media Nusantara Citra,E,Consumer Cyclicals

@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+local.settings.json
+data/
+artifacts/
+*.joblib
+*.parquet
+*.csv.tmp
+.pytest_cache/
+.coverage
+.idea/
+.vscode/

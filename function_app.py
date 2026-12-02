@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+import json
+import logging
+
+import azure.functions as func
+
+from sectorstock.model import score_latest, train_models
+from sectorstock.pipeline import ingest_recent, transform
+
+app = func.FunctionApp()
+
+
+def _json(body: dict, status: int = 200) -> func.HttpResponse:
+    return func.HttpResponse(
+        json.dumps(body, ensure_ascii=False, default=str),
+        status_code=status,
+        mimetype="application/json",
+    )
+
+
+def _run(operation):
+    try:
+        return _json(operation())
+    except ValueError as exc:
+        return _json({"error": str(exc)}, 400)
+    except Exception as exc:
+        logging.exception("Function operation failed")
+        return _json({"error": "Operation failed; see Function App logs"}, 500)
+
+
+@app.route(route="health", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
+def health(_request: func.HttpRequest) -> func.HttpResponse:
+    return _json({"status": "ok", "service": "indonesia-multisector-stocks"})
+
+
+@app.route(route="ingest-daily", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def ingest_daily(_request: func.HttpRequest) -> func.HttpResponse:
+    return _run(ingest_recent)
+
+
+@app.route(route="transform", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def transform_http(_request: func.HttpRequest) -> func.HttpResponse:
+    return _run(transform)
+
+
+@app.route(route="retrain", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def retrain_http(request: func.HttpRequest) -> func.HttpResponse:
+    try:
+        body = request.get_json()
+    except ValueError:
+        body = {}
+    force = bool(body.get("force", False)) if isinstance(body, dict) else False
+    return _run(lambda: train_models(force=force))
+
+
+@app.route(route="score", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def score_http(_request: func.HttpRequest) -> func.HttpResponse:
+    return _run(score_latest)
+
+
+@app.route(route="features", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def features_http(_request: func.HttpRequest) -> func.HttpResponse:
+    from sectorstock.pipeline import make_feature_export
+    return _run(make_feature_export)

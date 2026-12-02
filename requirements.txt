@@ -1,0 +1,10 @@
+azure-functions>=1.21,<2
+azure-identity>=1.17,<2
+azure-storage-blob>=12.22,<13
+joblib>=1.4,<2
+numpy>=1.26,<3
+pandas>=2.2,<3
+pyarrow>=17,<25
+python-dotenv>=1.0,<2
+scikit-learn>=1.5,<2
+yfinance>=0.2.54,<1
