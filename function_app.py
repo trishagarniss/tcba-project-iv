@@ -40,12 +40,6 @@ def ingest_daily(req: func.HttpRequest) -> func.HttpResponse:
     return _run(ingest_recent)
 
 
-@app.timer_trigger(schedule="0 0 16 * * *", arg_name="timer", run_on_startup=False, use_monitor=True)
-def ingest_daily_timer(timer: func.TimerRequest) -> None:
-    result = ingest_recent()
-    logging.info("Scheduled daily ingest completed: %s", result)
-
-
 @app.route(route="transform", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
 def transform_http(req: func.HttpRequest) -> func.HttpResponse:
     return _run(transform)
