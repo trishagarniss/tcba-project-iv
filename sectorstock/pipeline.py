@@ -5,7 +5,7 @@ from io import BytesIO
 import pandas as pd
 
 from sectorstock.config import data_root
-from sectorstock.features import FEATURE_COLUMNS, build_features
+from sectorstock.features import DEFAULT_HORIZONS, FEATURE_COLUMNS, build_features
 from sectorstock.market_data import OUTPUT_COLUMNS, fetch_universe
 from sectorstock.storage import DataStore
 from sectorstock.universe import load_universe
@@ -108,4 +108,5 @@ def read_silver() -> pd.DataFrame:
 def make_feature_export() -> dict:
     frame = build_features(read_silver())
     DataStore().write_parquet("silver", "stocks/features_and_labels.parquet", frame)
-    return {"rows": len(frame), "features": FEATURE_COLUMNS, "targets": ["future_return_5d", "future_up_5d", "future_return_7d", "future_up_7d"]}
+    targets = [column for horizon in DEFAULT_HORIZONS for column in (f"future_return_{horizon}d", f"future_up_{horizon}d")]
+    return {"rows": len(frame), "features": FEATURE_COLUMNS, "targets": targets}

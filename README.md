@@ -29,15 +29,21 @@ python -m sectorstock.cli transform
 python -m sectorstock.cli features
 python -m sectorstock.cli retrain --force
 python -m sectorstock.cli score
+python -m sectorstock.cli check-drift
+python -m sectorstock.cli check-performance
 ```
 
 ## Cleaning and modeling
 
 Transform parses dates and numeric columns, removes rows with missing/invalid OHLCV or impossible high/low relationships, drops duplicate `(ticker, trade_date)` rows, and maps sector/company metadata. It does **not** interpolate prices: exchange holidays and non-trading days are not missing observations. Silver stays a factual price table; engineered fields and labels are saved separately.
 
-Predictors use only current/past data: 1/5/20-session returns, overnight gap, daily range, 5/20-session volatility, and 20-session relative volume. For each sector, two horizons (5 and 7 trading sessions) and two models are fit: Linear Regression estimates forward adjusted-close return; Logistic Regression estimates whether that return is positive. This gives up to 20 model artifacts per version (5 sectors × 2 horizons × 2 model types). Compare them using a chronological holdout, with a purged gap before the test period. Price movement is uncertain; model outputs are research results, not investment advice.
+Predictors use only current/past data: 1/5/20-session returns, overnight gap, daily range, 5/20-session volatility, and 20-session relative volume. For each sector and horizon (3, 5, or 7 trading sessions), Linear Regression and HistGradientBoostingRegressor estimate forward adjusted-close return; Logistic Regression and HistGradientBoostingClassifier estimate whether that return is positive. This produces up to 60 model artifacts per version set (5 sectors × 3 horizons × 4 model types). Existing linear/logistic v1 artifacts are preserved when boosting models are first added. Each sector model trains on all tickers in that sector; it is not a separate model per ticker. All four candidates use the same chronological holdout and purged gap; comparison metrics are saved per sector and horizon. Price movement is uncertain; model outputs are research results, not investment advice.
 
-At daily scoring time, latest rows generate forecast return and probability of an up move for the 5- and 7-session horizons. Retraining skips if the Silver data has no new latest date; on a new date it writes a new version and evaluation metrics. Two separate retrains require at least two later observations ingested on separate runs/dates.
+At daily scoring time, latest rows generate forecasts from the linear/logistic baselines and the boosting models for the 3-, 5-, and 7-session horizons. Retraining skips if the Silver data has no new latest date and all model families are present; on a new date it writes versioned artifacts and comparison metrics. Two separate retrains require at least two later observations ingested on separate runs/dates.
+
+`check-drift` compares each sector's latest 20 sessions of engineered features with the prior 252 sessions. It reports PSI and a two-sample Kolmogorov–Smirnov (KS) check to `gold/reports/feature_drift_latest.csv` and `.json`; KS p-values are adjusted across tested sector-feature pairs using Benjamini–Hochberg. PSI ≥ 0.20 or adjusted KS p < 0.05 raises a drift warning; PSI ≥ 0.25 is high (rule-of-thumb thresholds, to be calibrated). A feature drift warning is not an automatic retraining trigger.
+
+Each `score` run also appends forecasts to `gold/stocks/predictions_history.csv` so their actual forward returns can be evaluated later. `check-performance` joins matured forecasts to Silver outcomes and reports return MAE and direction balanced accuracy in `gold/reports/realized_performance_latest.csv`. It cannot backfill genuine old forecasts; the performance report will say no history/outcomes until forecasts have been archived and their full 3/5/7-session horizons have elapsed. Validate data quality and realized model performance before retraining. Both checks have Function routes (`/api/check-drift`, `/api/check-performance`); they are not provisioned or scheduled in Azure yet.
 
 ## Azure Functions and orchestration
 
@@ -51,8 +57,10 @@ Routes:
 - `POST /api/features`
 - `POST /api/retrain`
 - `POST /api/score`
+- `POST /api/check-drift`
+- `POST /api/check-performance`
 
-Planned daily ADF sequence: ingest daily → transform → features → retrain → score. Configure one schedule in ADF; do not also enable a Function Timer for the same flow. Initial 10-year backfill runs once from a controlled local command or one-time backfill job, not every day. ADF/Function resources are not provisioned by this repository.
+Planned daily ADF sequence: ingest daily → transform → features → retrain → score → check drift → evaluate matured forecasts. Configure one schedule in ADF; do not also enable a Function Timer for the same flow. Initial 10-year backfill runs once from a controlled local command or one-time backfill job, not every day. ADF/Function resources are not provisioned by this repository.
 
 ## Suggested Azure names
 

@@ -6,6 +6,7 @@ import logging
 import azure.functions as func
 
 from sectorstock.model import score_latest, train_models
+from sectorstock.drift import detect_feature_drift, evaluate_realized_performance
 from sectorstock.pipeline import ingest_recent, transform
 
 app = func.FunctionApp()
@@ -57,6 +58,16 @@ def retrain_http(request: func.HttpRequest) -> func.HttpResponse:
 @app.route(route="score", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
 def score_http(_request: func.HttpRequest) -> func.HttpResponse:
     return _run(score_latest)
+
+
+@app.route(route="check-drift", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def check_drift_http(_request: func.HttpRequest) -> func.HttpResponse:
+    return _run(detect_feature_drift)
+
+
+@app.route(route="check-performance", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def check_performance_http(_request: func.HttpRequest) -> func.HttpResponse:
+    return _run(evaluate_realized_performance)
 
 
 @app.route(route="features", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)

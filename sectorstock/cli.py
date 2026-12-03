@@ -4,6 +4,7 @@ import argparse
 import json
 
 from sectorstock.config import data_root
+from sectorstock.drift import detect_feature_drift, evaluate_realized_performance
 from sectorstock.market_data import coverage_report, fetch_universe
 from sectorstock.model import score_latest, train_models
 from sectorstock.pipeline import ingest_history, ingest_recent, make_feature_export, transform
@@ -21,10 +22,12 @@ def main() -> int:
     history.add_argument("--end")
     commands.add_parser("ingest-daily", help="Fetch recent daily data")
     commands.add_parser("transform", help="Clean Bronze CSV to Silver Parquet")
-    commands.add_parser("features", help="Build lagged features and 5/7 day labels")
+    commands.add_parser("features", help="Build lagged features and 3/5/7 trading-day labels")
     train = commands.add_parser("retrain", help="Train sector and horizon models")
     train.add_argument("--force", action="store_true")
     commands.add_parser("score", help="Write latest predictions to Gold")
+    commands.add_parser("check-drift", help="Compare recent features with the prior 252 market sessions")
+    commands.add_parser("check-performance", help="Evaluate archived forecasts against realized returns")
     args = parser.parse_args()
     if args.command == "check-universe":
         universe = load_universe()
@@ -43,6 +46,8 @@ def main() -> int:
         "features": make_feature_export,
         "retrain": lambda: train_models(force=args.force),
         "score": score_latest,
+        "check-drift": detect_feature_drift,
+        "check-performance": evaluate_realized_performance,
     }
     print(json.dumps(operations[args.command](), indent=2, ensure_ascii=False, default=str))
     return 0
