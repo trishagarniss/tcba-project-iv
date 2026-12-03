@@ -31,24 +31,24 @@ def _run(operation):
 
 
 @app.route(route="health", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
-def health(_request: func.HttpRequest) -> func.HttpResponse:
+def health(req: func.HttpRequest) -> func.HttpResponse:
     return _json({"status": "ok", "service": "indonesia-multisector-stocks"})
 
 
 @app.route(route="ingest-daily", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
-def ingest_daily(_request: func.HttpRequest) -> func.HttpResponse:
+def ingest_daily(req: func.HttpRequest) -> func.HttpResponse:
     return _run(ingest_recent)
 
 
 @app.route(route="transform", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
-def transform_http(_request: func.HttpRequest) -> func.HttpResponse:
+def transform_http(req: func.HttpRequest) -> func.HttpResponse:
     return _run(transform)
 
 
 @app.route(route="retrain", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
-def retrain_http(request: func.HttpRequest) -> func.HttpResponse:
+def retrain_http(req: func.HttpRequest) -> func.HttpResponse:
     try:
-        body = request.get_json()
+        body = req.get_json()
     except ValueError:
         body = {}
     force = bool(body.get("force", False)) if isinstance(body, dict) else False
@@ -56,21 +56,21 @@ def retrain_http(request: func.HttpRequest) -> func.HttpResponse:
 
 
 @app.route(route="score", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
-def score_http(_request: func.HttpRequest) -> func.HttpResponse:
+def score_http(req: func.HttpRequest) -> func.HttpResponse:
     return _run(score_latest)
 
 
 @app.route(route="check-drift", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
-def check_drift_http(_request: func.HttpRequest) -> func.HttpResponse:
+def check_drift_http(req: func.HttpRequest) -> func.HttpResponse:
     return _run(detect_feature_drift)
 
 
 @app.route(route="check-performance", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
-def check_performance_http(_request: func.HttpRequest) -> func.HttpResponse:
+def check_performance_http(req: func.HttpRequest) -> func.HttpResponse:
     return _run(evaluate_realized_performance)
 
 
 @app.route(route="features", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
-def features_http(_request: func.HttpRequest) -> func.HttpResponse:
+def features_http(req: func.HttpRequest) -> func.HttpResponse:
     from sectorstock.pipeline import make_feature_export
     return _run(make_feature_export)
