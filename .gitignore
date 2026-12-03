@@ -13,6 +13,8 @@ artifacts/
 .pytest_cache/
 .coverage
 .idea/
-.vscode/
+
 dashboard/
 DESIGN.md
+.python_packages
+.vscode/
