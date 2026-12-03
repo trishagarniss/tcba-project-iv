@@ -14,3 +14,4 @@ artifacts/
 .coverage
 .idea/
 .vscode/
+dashboard/
