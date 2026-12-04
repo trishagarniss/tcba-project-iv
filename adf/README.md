@@ -1,15 +1,21 @@
-# Data Factory pipeline outline
+# ADF daily stock pipeline
 
-Create one daily schedule trigger and call the Function endpoints in sequence:
+## Azure checkpoint (2026-12-04)
 
-1. `POST /api/ingest-daily`
-2. `POST /api/transform`
-3. `POST /api/features`
-4. `POST /api/retrain`
-5. `POST /api/score`
+- Data Factory: `adf-tcba-idxsector`, resource group `rg-tcba-idxsector`, Indonesia Central.
+- Azure Function linked service: `ls_tcba_function`; it stores the dedicated `adf-pipeline` Function Key as an encrypted credential in ADF. No key is stored in this repository.
+- Pipeline: `pl_stock_daily`, with sequential POST activities for `ingest-daily`, `transform`, `features`, `retrain`, and `score`. Concurrency is limited to one run; activities have three retries and a 60-second retry interval.
+- Schedule trigger: `trg_stock_daily_2300`, daily at 23:00 WIB (`SE Asia Standard Time`). It is currently **Stopped** until the local two-trading-session retrain gate is deployed and the pipeline is debugged.
 
-Set the schedule after the IDX daily bar is available (after market close). Include a retry policy for transient Function failures and avoid overlapping runs. ADF is the only scheduler; do not also enable a Function Timer for this same flow.
+## Retrain gate
 
-Historical backfill is a separate one-time pipeline/run, covering every ticker in `configs/stock_universe.csv` (currently 50 individual ticker files); do not invoke it from the daily trigger. Function keys belong in Key Vault/secure linked configuration, not committed files. Mark Web Activity request headers and outputs secure.
+`sectorstock/model.py` now waits for at least two new distinct Silver trading dates since the prior successful model training before retraining. If fewer dates are available, the response reports `skipped_no_new_date` or `skipped_waiting_for_two_new_sessions`; the existing model remains available for scoring. This change is local until it is pushed to `main` and the Function App deployment completes.
 
-This directory is a design note only. No Azure Data Factory resource or pipeline has been created yet.
+## Before starting the schedule
+
+1. Push the pending `sectorstock/model.py` change to `main`; verify the Function App deployment succeeds.
+2. In ADF Studio, Debug `pl_stock_daily` and check activity order, retry policy, latest `as_of`, and any non-empty `IngestDaily.errors`.
+3. Fix partial-ingest validation if errors are reported as HTTP success.
+4. Start `trg_stock_daily_2300` only after the debug run succeeds.
+
+The daily pipeline does not run the 10-year backfill. The dashboard/Static Web App is outside this ADF scope.

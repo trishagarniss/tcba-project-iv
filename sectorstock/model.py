@@ -106,11 +106,14 @@ def train_models(*, force: bool = False) -> dict:
     source = read_silver()
     registry = _registry(store)
     result, states = [], registry.setdefault("models", {})
-    trained_through = pd.Timestamp(source.trade_date.max()).date().isoformat()
     for sector in sorted(source.sector.unique()):
+        sector_dates = pd.to_datetime(source.loc[source.sector == sector, "trade_date"]).dropna().dt.normalize().drop_duplicates().sort_values()
+        trained_through = pd.Timestamp(sector_dates.iloc[-1]).date().isoformat()
         for horizon in HORIZONS:
             key = f"{sector}|{horizon}d"
             prior = states.get(key, {})
+            prior_date = pd.to_datetime(prior.get("trained_through"), errors="coerce") if prior.get("trained_through") else pd.NaT
+            new_sessions = int((sector_dates > prior_date).sum()) if not pd.isna(prior_date) else None
             baseline_current = (
                 prior.get("trained_through") == trained_through
                 and prior.get("linear_model") and prior.get("logistic_model")
@@ -119,8 +122,11 @@ def train_models(*, force: bool = False) -> dict:
                 prior.get("boosting_trained_through") == trained_through
                 and prior.get("hist_regressor_model") and prior.get("hist_classifier_model")
             )
-            if prior and not force and baseline_current and boosting_current:
-                result.append({"sector": sector, "horizon": horizon, "status": "skipped_no_new_date", "version": prior["version"]})
+            if prior and not force and baseline_current and boosting_current and new_sessions is not None and new_sessions < 2:
+                status = "skipped_no_new_date" if new_sessions == 0 else "skipped_waiting_for_two_new_sessions"
+                result.append({"sector": sector, "horizon": horizon, "status": status,
+                               "new_sessions": new_sessions, "trained_through": prior["trained_through"],
+                               "version": prior["version"]})
                 continue
             frame = _rows(sector, horizon)
             metrics, evaluated = _evaluate(frame, horizon)
