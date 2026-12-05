@@ -3,14 +3,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  Activity,
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   BrainCircuit,
   Layers3,
-  TrendingDown,
   TrendingUp,
+  TrendingDown,
 } from 'lucide-react'
 import EChartBox from './echart-box'
 import { DirectionBadge, ErrorBanner, SkeletonCards, StaleBanner } from './ui-states'
@@ -58,26 +55,15 @@ export default function OverviewClient() {
   )
 
   const kpis = useMemo(() => {
-    const latestIdx = compositeSeries.at(-1)?.value ?? null
-    const prevIdx = compositeSeries.length >= 2 ? compositeSeries.at(-2)?.value : null
-    const idxChange =
-      latestIdx !== null && prevIdx && prevIdx > 0 ? (latestIdx - prevIdx) / prevIdx : null
-
     const bullishCount = predictions.filter((row) => row.forecast?.direction === 'UP').length
     const bearishCount = predictions.length - bullishCount
-    const bullishShare = predictions.length ? bullishCount / predictions.length : 0
-    const bearishShare = predictions.length ? bearishCount / predictions.length : 0
 
     return {
-      latestIdx,
-      idxChange,
       totalStocks: data?.tickers?.length ?? 0,
       bullishCount,
       bearishCount,
-      bullishShare,
-      bearishShare,
     }
-  }, [compositeSeries, data?.tickers?.length, predictions])
+  }, [data?.tickers?.length, predictions])
 
   const compositeChartOption = useMemo(() => {
     if (!compositeSeries.length) return {}
@@ -229,7 +215,10 @@ export default function OverviewClient() {
     const valid = marketRows.filter((row) => row.dailyChange !== null)
     const gainers = [...valid].sort((a, b) => b.dailyChange - a.dailyChange).slice(0, 4)
     const losers = [...valid].sort((a, b) => a.dailyChange - b.dailyChange).slice(0, 4)
-    return { gainers, losers }
+    const averageChange = valid.length
+      ? valid.reduce((sum, row) => sum + row.dailyChange, 0) / valid.length
+      : null
+    return { gainers, losers, averageChange, validCount: valid.length }
   }, [marketRows])
 
   const topPredictions = useMemo(() => {
@@ -308,71 +297,48 @@ export default function OverviewClient() {
         <section className="kpi-grid" aria-label="Indikator utama pasar">
           <article className="card kpi-card">
             <div className="kpi-top">
-              <span className="card-label">Indeks Komposit (50 Saham)</span>
+              <span className="card-label">Jumlah Saham</span>
               <span className="kpi-icon is-primary">
-                <Activity size={18} strokeWidth={1.8} />
-              </span>
-            </div>
-            <div className="kpi-value">
-              {kpis.latestIdx !== null ? formatNumber(kpis.latestIdx, 2, settings.numberFormat) : '—'}
-            </div>
-            <div className="kpi-meta">
-              {kpis.idxChange !== null && (
-                <DirectionBadge
-                  direction={kpis.idxChange >= 0 ? 'UP' : 'DOWN_OR_FLAT'}
-                />
-              )}
-              <span className="tabular">
-                {kpis.idxChange !== null
-                  ? `${formatPercent(kpis.idxChange, 2, settings.numberFormat)} vs sesi lalu`
-                  : 'Basis 100 awal periode'}
-              </span>
-            </div>
-          </article>
-
-          <article className="card kpi-card">
-            <div className="kpi-top">
-              <span className="card-label">Saham Dipantau</span>
-              <span className="kpi-icon">
                 <Layers3 size={18} strokeWidth={1.8} />
               </span>
             </div>
             <div className="kpi-value">{kpis.totalStocks}</div>
-            <div className="kpi-meta">
-              <span>{sectors.length} sektor utama IDX · 2 horizon</span>
-            </div>
+            <div className="kpi-meta"><span>Saham dengan data di dashboard</span></div>
           </article>
 
           <article className="card kpi-card">
             <div className="kpi-top">
-              <span className="card-label">Sinyal Bullish ({horizon}H)</span>
+              <span className="card-label">Rata-rata Kenaikan Seluruh Saham</span>
+              <span className={`kpi-icon ${movers.averageChange >= 0 ? 'is-positive' : 'is-negative'}`}>
+                {movers.averageChange >= 0 ? <TrendingUp size={18} strokeWidth={1.8} /> : <TrendingDown size={18} strokeWidth={1.8} />}
+              </span>
+            </div>
+            <div className={`kpi-value ${movers.averageChange >= 0 ? 'text-positive' : 'text-negative'}`}>
+              {movers.averageChange !== null ? formatPercent(movers.averageChange, 2, settings.numberFormat) : '—'}
+            </div>
+            <div className="kpi-meta"><span>Rata-rata perubahan 1 sesi · {movers.validCount} saham</span></div>
+          </article>
+
+          <article className="card kpi-card">
+            <div className="kpi-top">
+              <span className="card-label">Top 1 Saham Naik</span>
               <span className="kpi-icon is-positive">
                 <TrendingUp size={18} strokeWidth={1.8} />
               </span>
             </div>
-            <div className="kpi-value text-positive">{kpis.bullishCount}</div>
-            <div className="kpi-meta">
-              <ArrowUpRight size={14} className="text-positive" aria-hidden="true" />
-              <span className="tabular">
-                {formatPercent(kpis.bullishShare, 1, settings.numberFormat, false)} dari emiten
-              </span>
-            </div>
+            {movers.gainers[0] ? <Link className="kpi-value text-positive" href={`/stocks/${tickerSlug(movers.gainers[0].ticker)}/`}>{tickerSlug(movers.gainers[0].ticker)}</Link> : <div className="kpi-value">—</div>}
+            <div className="kpi-meta"><span className="text-positive">{movers.gainers[0] ? formatPercent(movers.gainers[0].dailyChange, 2, settings.numberFormat) : 'Belum ada data'}</span></div>
           </article>
 
           <article className="card kpi-card">
             <div className="kpi-top">
-              <span className="card-label">Sinyal Bearish / Datar</span>
+              <span className="card-label">Top 1 Saham Turun</span>
               <span className="kpi-icon is-negative">
                 <TrendingDown size={18} strokeWidth={1.8} />
               </span>
             </div>
-            <div className="kpi-value text-negative">{kpis.bearishCount}</div>
-            <div className="kpi-meta">
-              <ArrowDownRight size={14} className="text-negative" aria-hidden="true" />
-              <span className="tabular">
-                {formatPercent(kpis.bearishShare, 1, settings.numberFormat, false)} dari emiten
-              </span>
-            </div>
+            {movers.losers[0] ? <Link className="kpi-value text-negative" href={`/stocks/${tickerSlug(movers.losers[0].ticker)}/`}>{tickerSlug(movers.losers[0].ticker)}</Link> : <div className="kpi-value">—</div>}
+            <div className="kpi-meta"><span className="text-negative">{movers.losers[0] ? formatPercent(movers.losers[0].dailyChange, 2, settings.numberFormat) : 'Belum ada data'}</span></div>
           </article>
         </section>
       )}

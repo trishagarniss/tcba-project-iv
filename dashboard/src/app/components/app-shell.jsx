@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SettingsProvider } from './settings-context'
 import AppHeader from './app-header'
 import FloatingSidebar from './floating-sidebar'
@@ -8,6 +8,24 @@ import SiteFooter from './site-footer'
 
 export default function AppShell({ children }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const scrollTimeout = useRef(null)
+
+  useEffect(() => {
+    function showScrollbar() {
+      document.documentElement.classList.add('is-scrolling')
+      window.clearTimeout(scrollTimeout.current)
+      scrollTimeout.current = window.setTimeout(() => {
+        document.documentElement.classList.remove('is-scrolling')
+      }, 700)
+    }
+
+    window.addEventListener('scroll', showScrollbar, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', showScrollbar)
+      window.clearTimeout(scrollTimeout.current)
+      document.documentElement.classList.remove('is-scrolling')
+    }
+  }, [])
 
   return (
     <SettingsProvider>
