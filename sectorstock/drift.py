@@ -149,7 +149,7 @@ def evaluate_realized_performance() -> dict:
     report = pd.DataFrame(records)
     if report.empty:
         summary = {"status": "no_mature_forecasts", "evaluated_forecasts": 0,
-                   "note": "Forecast history is saved; wait until forecasts have actual prices for their full 3/5/7-session horizons."}
+                   "note": "Forecast history is saved; wait until forecasts have actual prices for their full 5/20-session horizons."}
     else:
         store.write("gold", "reports/realized_performance_latest.csv", report.to_csv(index=False).encode(), "text/csv")
         summary = {"status": "evaluated", "evaluated_forecasts": int(report.forecasts_evaluated.sum()),

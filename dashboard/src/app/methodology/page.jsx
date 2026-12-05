@@ -20,7 +20,7 @@ export default function MethodologyPage() {
       <section className="method-steps">
         <article><span className="step-no">01</span><Database size={19}/><h2>Data harian</h2><p>{market.tickers.length} saham IDX · OHLCV dari sumber historis · interval satu sesi perdagangan.</p></article>
         <article><span className="step-no">02</span><Layers3 size={19}/><h2>Fitur</h2><p>Perubahan harga, gap, rentang, volatilitas, dan volume relatif; hanya memakai data saat ini dan masa lalu.</p></article>
-        <article><span className="step-no">03</span><Target size={19}/><h2>Target</h2><p>Return kumulatif dan arah harga pada akhir 3, 5, atau 7 sesi bursa.</p></article>
+        <article><span className="step-no">03</span><Target size={19}/><h2>Target</h2><p>Return kumulatif dan arah harga pada akhir 5 atau 20 sesi bursa.</p></article>
         <article><span className="step-no">04</span><Split size={19}/><h2>Evaluasi</h2><p>Pemisahan kronologis dengan jeda label agar data masa depan tidak masuk ke training.</p></article>
       </section>
 

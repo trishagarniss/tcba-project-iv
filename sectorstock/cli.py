@@ -22,7 +22,7 @@ def main() -> int:
     history.add_argument("--end")
     commands.add_parser("ingest-daily", help="Fetch recent daily data")
     commands.add_parser("transform", help="Clean Bronze CSV to Silver Parquet")
-    commands.add_parser("features", help="Build lagged features and 3/5/7 trading-day labels")
+    commands.add_parser("features", help="Build lagged features and 5/20 trading-day labels")
     train = commands.add_parser("retrain", help="Train sector and horizon models")
     train.add_argument("--force", action="store_true")
     commands.add_parser("score", help="Write latest predictions to Gold")

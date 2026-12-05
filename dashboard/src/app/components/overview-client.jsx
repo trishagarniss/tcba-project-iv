@@ -85,7 +85,7 @@ export default function OverviewClient() {
     const actuals = compositeSeries.map((pt) => pt.value)
     const lastVal = actuals.at(-1)
 
-    const avgReturnByHorizon = [3, 5, 7].map((h) => {
+    const avgReturnByHorizon = [5, 20].map((h) => {
       const rows = forecastRows(h, model, null, data)
       const avg =
         rows.length > 0
@@ -268,7 +268,7 @@ export default function OverviewClient() {
 
         <div className="page-controls">
           <div className="segmented" role="group" aria-label="Pilih horizon prediksi">
-            {[3, 5, 7].map((h) => (
+            {[5, 20].map((h) => (
               <button
                 key={h}
                 type="button"
@@ -339,7 +339,7 @@ export default function OverviewClient() {
             </div>
             <div className="kpi-value">{kpis.totalStocks}</div>
             <div className="kpi-meta">
-              <span>{sectors.length} sektor utama IDX · 3 horizon</span>
+              <span>{sectors.length} sektor utama IDX · 2 horizon</span>
             </div>
           </article>
 

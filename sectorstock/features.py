@@ -7,7 +7,7 @@ FEATURE_COLUMNS = [
     "return_1d", "return_5d", "return_20d", "gap_pct", "range_pct",
     "volatility_5d", "volatility_20d", "volume_ratio_20d",
 ]
-DEFAULT_HORIZONS = (3, 5, 7)
+DEFAULT_HORIZONS = (5, 20)
 
 
 def build_features(ohlcv: pd.DataFrame, *, horizons: tuple[int, ...] = DEFAULT_HORIZONS) -> pd.DataFrame:

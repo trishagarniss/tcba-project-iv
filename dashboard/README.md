@@ -24,7 +24,7 @@ Buka `http://localhost:3000`. Halaman membaca `public/market-snapshot.json`; lab
 
 - `/` ringkasan universe dan return estimasi teratas
 - `/predictions/` tabel 50 saham, filter sektor/horizon/model, pencarian, dan ekspor CSV
-- `/stocks/BBRI/` detail harga dan tiga horizon (tersedia untuk ticker di universe)
+- `/stocks/BBRI/` detail harga dan dua horizon (5 dan 20 hari bursa; tersedia untuk ticker di universe)
 - `/monitoring/` laporan drift fitur dan status evaluasi hasil aktual
 - `/methodology/` fitur, target, model, dan alur evaluasi
 

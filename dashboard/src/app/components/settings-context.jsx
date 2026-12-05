@@ -30,7 +30,12 @@ export function SettingsProvider({ children }) {
         const parsed = JSON.parse(raw)
         // Hydrate saved preferences from browser storage after mount.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setSettings({ ...DEFAULT_SETTINGS, ...parsed })
+        const savedHorizon = Number(parsed.defaultHorizon)
+        setSettings({
+          ...DEFAULT_SETTINGS,
+          ...parsed,
+          defaultHorizon: [5, 20].includes(savedHorizon) ? savedHorizon : DEFAULT_SETTINGS.defaultHorizon,
+        })
       }
     } catch {
       // Ignore storage access errors

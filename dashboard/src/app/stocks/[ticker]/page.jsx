@@ -23,7 +23,7 @@ export default async function StockDetailPage({ params }) {
   const last = points.at(-1)
   const prior = points.at(-2)
   const change = last && prior && Number(prior.adj_close) ? Number(last.adj_close) / Number(prior.adj_close) - 1 : null
-  const projections = [3, 5, 7].map((horizon) => market.predictions.find((row) => row.ticker === fullTicker && Number(row.horizon_trading_days) === horizon)).filter(Boolean)
+  const projections = [5, 20].map((horizon) => market.predictions.find((row) => row.ticker === fullTicker && Number(row.horizon_trading_days) === horizon)).filter(Boolean)
   return (
     <div className="page-wrap page-wrap-wide">
       <div className="page-date"><Link href="/stocks/" className="back-link"><ArrowLeft size={14}/> Daftar saham</Link><span className="date-divider"/>PROFIL TICKER</div>

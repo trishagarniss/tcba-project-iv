@@ -17,7 +17,7 @@ from sectorstock.features import FEATURE_COLUMNS, build_features
 from sectorstock.pipeline import read_silver
 from sectorstock.storage import DataStore
 
-HORIZONS = (3, 5, 7)
+HORIZONS = (5, 20)
 SECTORS = ("Financials", "Healthcare", "Consumer Non-Cyclicals", "Properties and Real Estate", "Consumer Cyclicals")
 STATE_FILE = "metadata/model_registry.json"
 

@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, useSettings } from '../components/settings-context'
 const controls = [
   {
     key: 'defaultHorizon', label: 'Horizon prediksi', hint: 'Pilihan awal pada ringkasan model.',
-    options: [[3, '3 hari bursa'], [5, '5 hari bursa'], [7, '7 hari bursa']],
+    options: [[5, '5 hari bursa'], [20, '20 hari bursa']],
   },
   {
     key: 'defaultModel', label: 'Model awal', hint: 'Model yang dipilih saat membuka ringkasan.',
