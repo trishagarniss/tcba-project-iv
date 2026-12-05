@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
-  Check,
   ChevronDown,
   Layers3,
   TrendingUp,
@@ -30,20 +29,17 @@ export default function OverviewClient() {
   const { data, loading, error, retry } = useMarketData()
   const { settings, hydrated } = useSettings()
 
-  const [horizon, setHorizon] = useState(5)
+  const horizon = 20
   const [model, setModel] = useState('baseline')
   const [range, setRange] = useState(21)
   const [selectedTicker, setSelectedTicker] = useState('')
   const [selectedSector, setSelectedSector] = useState('all')
-  const [show5H, setShow5H] = useState(true)
-  const [show20H, setShow20H] = useState(true)
   const [donutHover, setDonutHover] = useState(null)
 
   useEffect(() => {
     if (!hydrated) return
     // Preferences arrive from localStorage after hydration and must sync the controls.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHorizon(settings.defaultHorizon)
     setModel(settings.defaultModel)
   }, [hydrated, settings.defaultHorizon, settings.defaultModel, settings.defaultRange])
 
@@ -84,43 +80,24 @@ export default function OverviewClient() {
   )
 
   const chartForecasts = useMemo(() => {
-    if (!data || !activeTicker) return { f5: null, f20: null }
-    const f5 = forecastRows(5, model, null, data).find((item) => item.ticker === activeTicker) || null
-    const f20 = forecastRows(20, model, null, data).find((item) => item.ticker === activeTicker) || null
-    return { f5, f20 }
+    if (!data || !activeTicker) return []
+    return Array.from({ length: 20 }, (_, index) => index + 1).map((days) =>
+      forecastRows(days, model, null, data).find((item) => item.ticker === activeTicker) || null
+    )
   }, [data, model, activeTicker])
-
-  function toggleChartHorizon(days) {
-    if (days === 5) {
-      if (show5H && !show20H) return
-      setShow5H((prev) => !prev)
-    } else {
-      if (show20H && !show5H) return
-      setShow20H((prev) => !prev)
-    }
-  }
 
   const chartDataBundle = useMemo(() => {
     if (!tickerPrices.length) {
-      return { option: {}, allDates: [], values: [] }
+      return { option: {}, allDates: [], values: [], forecasts: [] }
     }
     const dates = tickerPrices.map((row) => row.date)
     const actual = tickerPrices.map((row) => Number(row.adj_close ?? row.close))
     const latestPrice = actual.at(-1)
-    const ret5 = chartForecasts.f5?.forecast?.value
-    const ret20 = chartForecasts.f20?.forecast?.value
-    const pred5Price = Number.isFinite(ret5) && Number.isFinite(latestPrice)
-      ? Number((latestPrice * (1 + ret5)).toFixed(2))
-      : null
-    const pred20Price = Number.isFinite(ret20) && Number.isFinite(latestPrice)
-      ? Number((latestPrice * (1 + ret20)).toFixed(2))
-      : null
-
-    const has5 = show5H && pred5Price !== null
-    const has20 = show20H && pred20Price !== null
-    const extraDates = []
-    if (has5) extraDates.push('+5H')
-    if (has20) extraDates.push('+20H')
+    const forecasts = chartForecasts.map((row, index) => {
+      const ret = row?.forecast?.value
+      return { horizon: index + 1, ret, price: Number.isFinite(ret) && Number.isFinite(latestPrice) ? Number((latestPrice * (1 + ret)).toFixed(2)) : null }
+    }).filter((row) => row.price !== null)
+    const extraDates = forecasts.map((row) => `+${row.horizon}H`)
 
     const allDates = [...dates, ...extraDates]
     const actualSeriesData = [...actual, ...new Array(extraDates.length).fill(null)]
@@ -153,37 +130,19 @@ export default function OverviewClient() {
       },
     ]
 
-    if (has5) {
+    if (forecasts.length) {
       series.push({
-        name: 'Prediksi 5H',
+        name: 'Prediksi harian (1H–20H)',
         type: 'line',
         connectNulls: true,
         data: [
           ...new Array(actual.length - 1).fill(null),
           { value: latestPrice, symbolSize: 0 },
-          { value: pred5Price, symbolSize: 8 },
-          ...(has20 ? [null] : []),
-        ],
-        symbol: 'circle',
-        itemStyle: { color: '#8271C8', borderColor: '#FFFFFF', borderWidth: 1.5 },
-        lineStyle: { color: '#8271C8', width: 2.2, type: [5, 4] },
-      })
-    }
-
-    if (has20) {
-      series.push({
-        name: 'Prediksi 20H',
-        type: 'line',
-        connectNulls: true,
-        data: [
-          ...new Array(actual.length - 1).fill(null),
-          { value: latestPrice, symbolSize: 0 },
-          ...(has5 ? [null] : []),
-          { value: pred20Price, symbolSize: 9 },
+          ...forecasts.map((row) => ({ value: row.price, symbolSize: 7 })),
         ],
         symbol: 'diamond',
-        itemStyle: { color: '#D97706', borderColor: '#FFFFFF', borderWidth: 1.5 },
-        lineStyle: { color: '#D97706', width: 2.2, type: [8, 4] },
+        itemStyle: { color: '#8271C8', borderColor: '#FFFFFF', borderWidth: 1.5 },
+        lineStyle: { color: '#8271C8', width: 2.2, type: [6, 4] },
       })
     }
 
@@ -211,11 +170,10 @@ export default function OverviewClient() {
           })
 
           const lines = filtered.map((item) => {
-            const retPct = item.seriesName === 'Prediksi 5H'
-              ? ` <small style="color:#5D4BA8;font-weight:600;">(${formatPercent(ret5, 2, numFmt)})</small>`
-              : item.seriesName === 'Prediksi 20H'
-                ? ` <small style="color:#A15C12;font-weight:600;">(${formatPercent(ret20, 2, numFmt)})</small>`
-                : ''
+            const forecast = forecasts.find((row) => `+${row.horizon}H` === rawLabel)
+            const retPct = item.seriesName.startsWith('Prediksi') && forecast
+              ? ` <small style="color:#5D4BA8;font-weight:600;">(${formatPercent(forecast.ret, 2, numFmt)})</small>`
+              : ''
             return `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:4px;">
               <span style="display:inline-flex;align-items:center;gap:6px;color:#5B6660;">
                 <span style="width:8px;height:8px;border-radius:50%;background:${item.color};"></span>
@@ -255,13 +213,12 @@ export default function OverviewClient() {
     }
 
     const values = allDates.map((d, idx) => {
-      if (d === '+5H') return pred5Price
-      if (d === '+20H') return pred20Price
+      if (d.startsWith('+')) return forecasts.find((row) => `+${row.horizon}H` === d)?.price ?? null
       return actual[idx]
     })
 
-    return { option, allDates, values, pred5Price, pred20Price, ret5, ret20 }
-  }, [tickerPrices, chartForecasts, show5H, show20H, settings.numberFormat, settings.timezone])
+    return { option, allDates, values, forecasts }
+  }, [tickerPrices, chartForecasts, settings.numberFormat, settings.timezone])
 
   const movers = useMemo(() => {
     const valid = marketRows.filter((row) => row.dailyChange !== null)
@@ -317,23 +274,6 @@ export default function OverviewClient() {
         </div>
 
         <div className="page-controls">
-          <div className="control-cluster">
-            <span className="control-cluster-label">Horizon</span>
-            <div className="segmented" role="group" aria-label="Pilih horizon prediksi ringkasan">
-              {[5, 20].map((h) => (
-                <button
-                  key={h}
-                  type="button"
-                  aria-pressed={horizon === h}
-                  className={horizon === h ? 'seg-btn active' : 'seg-btn'}
-                  onClick={() => setHorizon(h)}
-                >
-                  {h}H
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="control-cluster">
             <span className="control-cluster-label">Model</span>
             <div className="segmented" role="group" aria-label="Pilih model ML">
@@ -436,7 +376,7 @@ export default function OverviewClient() {
             <p className="card-sub">
               {activeTickerInfo
                 ? `${activeTickerInfo.company} · ${sectorLabel(activeTickerInfo.sector)}`
-                : 'Harga aktual dan proyeksi garis 5H / 20H per emiten.'}
+                : 'Harga aktual dan proyeksi per hari bursa 1H sampai 20H.'}
             </p>
           </div>
 
@@ -505,29 +445,8 @@ export default function OverviewClient() {
           </div>
 
           <div className="chart-filter-group chart-horizon-group">
-            <span className="chart-filter-label">Garis Prediksi</span>
-            <div className="horizon-toggle-group" role="group" aria-label="Pilih garis horizon prediksi">
-              <button
-                type="button"
-                aria-pressed={show5H}
-                className={`horizon-chip is-5h ${show5H ? 'active' : ''}`}
-                onClick={() => toggleChartHorizon(5)}
-              >
-                <span className="horizon-chip-swatch is-5h" aria-hidden="true" />
-                <span>5H</span>
-                {show5H && <Check size={13} strokeWidth={2.5} aria-hidden="true" />}
-              </button>
-              <button
-                type="button"
-                aria-pressed={show20H}
-                className={`horizon-chip is-20h ${show20H ? 'active' : ''}`}
-                onClick={() => toggleChartHorizon(20)}
-              >
-                <span className="horizon-chip-swatch is-20h" aria-hidden="true" />
-                <span>20H</span>
-                {show20H && <Check size={13} strokeWidth={2.5} aria-hidden="true" />}
-              </button>
-            </div>
+            <span className="chart-filter-label">Titik prediksi</span>
+            <span className="forecast-range-chip"><i aria-hidden="true" />1H sampai 20H</span>
           </div>
         </div>
 
@@ -549,22 +468,7 @@ export default function OverviewClient() {
           <span>
             <i className="legend-dot is-actual" /> Aktual ({tickerPrices.length} sesi)
           </span>
-          {show5H && (
-            <span>
-              <i className="legend-line is-5h" /> Prediksi 5H ·{' '}
-              {Number.isFinite(chartDataBundle.ret5)
-                ? `${formatPrice(chartDataBundle.pred5Price, settings.numberFormat)} (${formatPercent(chartDataBundle.ret5, 2, settings.numberFormat)})`
-                : 'belum tersedia'}
-            </span>
-          )}
-          {show20H && (
-            <span>
-              <i className="legend-line is-20h" /> Prediksi 20H ·{' '}
-              {Number.isFinite(chartDataBundle.ret20)
-                ? `${formatPrice(chartDataBundle.pred20Price, settings.numberFormat)} (${formatPercent(chartDataBundle.ret20, 2, settings.numberFormat)})`
-                : 'belum tersedia'}
-            </span>
-          )}
+          <span><i className="legend-line is-5h" /> Prediksi per hari (1H–20H, {chartDataBundle.forecasts.length}/20 titik)</span>
         </div>
       </section>
 

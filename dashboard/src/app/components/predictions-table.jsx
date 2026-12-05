@@ -74,10 +74,12 @@ export default function PredictionsTable() {
       </section>
 
       <section className="filter-bar" aria-label="Filter prediksi">
-        <div className="filter-group" role="group" aria-label="Pilih horizon prediksi">
+        <label className="filter-group" aria-label="Pilih horizon prediksi">
           <span className="filter-label">HORIZON</span>
-          {[5, 20].map((value) => <button key={value} aria-pressed={horizon === value} className={horizon === value ? 'filter-choice chosen' : 'filter-choice'} onClick={() => setHorizon(value)}>{value}H</button>)}
-        </div>
+          <select value={horizon} onChange={(event) => setHorizon(Number(event.target.value))}>
+            {Array.from({ length: 20 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}H</option>)}
+          </select>
+        </label>
         <div className="filter-group model-choices" role="group" aria-label="Pilih kelompok model">
           <span className="filter-label">MODEL</span>
           <button aria-pressed={model === 'baseline'} className={model === 'baseline' ? 'filter-choice chosen' : 'filter-choice'} onClick={() => setModel('baseline')}>Regresi</button>

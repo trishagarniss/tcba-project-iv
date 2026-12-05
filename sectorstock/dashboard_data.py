@@ -60,6 +60,18 @@ def dashboard_payload() -> dict:
     for name in store.list("gold", "metrics/"):
         if name.endswith("_comparison.json"):
             model_evaluations.append(json.loads(store.read("gold", name).decode("utf-8")))
+        elif "_multioutput_1-20d_" in name and name.endswith(".json"):
+            report = json.loads(store.read("gold", name).decode("utf-8"))
+            for horizon, values in ((key, value) for key, value in report.items() if key.endswith("d") and isinstance(value, dict)):
+                days = int(horizon[:-1])
+                model_evaluations.append({"sector": report["sector"], "horizon_trading_days": days,
+                    "train_rows": report.get("train_rows"), "test_rows": report.get("test_rows"),
+                    "linear_mae_return": values.get("linear_mae_return"),
+                    "hist_gradient_boosting_regressor_mae_return": values.get("hist_gradient_boosting_regressor_mae_return"),
+                    "logistic_accuracy": values.get("logistic_accuracy"),
+                    "logistic_balanced_accuracy": values.get("logistic_balanced_accuracy"),
+                    "hist_gradient_boosting_classifier_accuracy": values.get("hist_gradient_boosting_classifier_accuracy"),
+                    "hist_gradient_boosting_classifier_balanced_accuracy": values.get("hist_gradient_boosting_classifier_balanced_accuracy")})
 
     registry = _read_json_if_present(store, "metadata/model_registry.json") or {}
     return {

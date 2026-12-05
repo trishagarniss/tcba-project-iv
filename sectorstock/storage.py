@@ -65,6 +65,16 @@ class DataStore:
             if path.is_file() and path.relative_to(base).as_posix().startswith(prefix)
         )
 
+    def delete(self, layer: str, name: str) -> None:
+        """Delete one exact object from a data layer."""
+        safe_name = str(PurePosixPath(name)).lstrip("/")
+        if self.is_azure:
+            self.service.get_blob_client(self._container(layer), safe_name).delete_blob(delete_snapshots="include")
+            return
+        path = self.root / layer / safe_name
+        if path.is_file():
+            path.unlink()
+
     def read_parquet(self, layer: str, name: str):
         import pandas as pd
 

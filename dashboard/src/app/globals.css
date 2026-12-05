@@ -457,6 +457,9 @@ select:focus-visible,
   color: #D97706;
 }
 
+.forecast-range-chip { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 13px; border:1px solid var(--border); border-radius:10px; background:var(--surface-subtle); color:var(--text-secondary); font-size:12px; font-weight:650; white-space:nowrap; }
+.forecast-range-chip i { width:20px; border-top:2px dashed #8271C8; }
+
 .overview-chart-legend {
   justify-content: center;
   gap: 24px;
