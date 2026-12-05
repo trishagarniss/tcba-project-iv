@@ -1,21 +1,21 @@
-# ADF daily stock pipeline
+# Alur saham harian di Azure Data Factory
 
-## Azure checkpoint (2026-12-04)
+## Catatan checkpoint (4 Desember 2026)
 
-- Data Factory: `adf-tcba-idxsector`, resource group `rg-tcba-idxsector`, Indonesia Central.
-- Azure Function linked service: `ls_tcba_function`; it stores the dedicated `adf-pipeline` Function Key as an encrypted credential in ADF. No key is stored in this repository.
-- Pipeline: `pl_stock_daily`, with sequential POST activities for `ingest-daily`, `transform`, `features`, `retrain`, and `score`. Concurrency is limited to one run; activities have three retries and a 60-second retry interval.
-- Schedule trigger: `trg_stock_daily_2300`, daily at 23:00 WIB (`SE Asia Standard Time`). It is currently **Stopped** until the local two-trading-session retrain gate is deployed and the pipeline is debugged.
+- Data Factory: `adf-tcba-idxsector`, pada resource group `rg-tcba-idxsector`, region Indonesia Central.
+- Linked service Azure Function: `ls_tcba_function`. Linked service menyimpan Function Key khusus `adf-pipeline` sebagai kredensial terenkripsi di ADF. Key tidak disimpan di repository ini.
+- Pipeline: `pl_stock_daily`, dengan aktivitas POST berurutan untuk `ingest-daily`, `transform`, `features`, `retrain`, dan `score`. Maksimal satu run berjalan pada satu waktu; setiap aktivitas memiliki tiga percobaan ulang dengan jeda 60 detik.
+- Schedule trigger: `trg_stock_daily_2300`, dijadwalkan setiap hari pukul 23.00 WIB (`SE Asia Standard Time`). Pada checkpoint ini statusnya **Stopped**, sambil menunggu gate retrain dua sesi perdagangan diterapkan dan pipeline berhasil diuji. Periksa status trigger terkini di ADF Studio sebelum mengandalkannya.
 
-## Retrain gate
+## Gate retrain
 
-`sectorstock/model.py` now waits for at least two new distinct Silver trading dates since the prior successful model training before retraining. If fewer dates are available, the response reports `skipped_no_new_date` or `skipped_waiting_for_two_new_sessions`; the existing model remains available for scoring. This change is local until it is pushed to `main` and the Function App deployment completes.
+`sectorstock/model.py` menunggu setidaknya dua tanggal perdagangan Silver yang baru dan berbeda dari tanggal pelatihan model sebelumnya sebelum melakukan retrain. Jika tanggal baru belum cukup, respons melaporkan `skipped_no_new_date` atau `skipped_waiting_for_two_new_sessions`; model lama tetap dapat dipakai untuk scoring. Perubahan gate ini harus di-push ke `main` dan berhasil di-deploy ke Function App agar berlaku di Azure.
 
-## Before starting the schedule
+## Sebelum mengaktifkan jadwal
 
-1. Push the pending `sectorstock/model.py` change to `main`; verify the Function App deployment succeeds.
-2. In ADF Studio, Debug `pl_stock_daily` and check activity order, retry policy, latest `as_of`, and any non-empty `IngestDaily.errors`.
-3. Fix partial-ingest validation if errors are reported as HTTP success.
-4. Start `trg_stock_daily_2300` only after the debug run succeeds.
+1. Pastikan perubahan kode retrain sudah ter-deploy ke Function App.
+2. Di ADF Studio, jalankan Debug untuk `pl_stock_daily`; periksa urutan aktivitas, kebijakan retry, tanggal `as_of` terbaru, dan apakah `IngestDaily.errors` berisi kegagalan.
+3. Jika ingest melaporkan error ticker meskipun status HTTP sukses, tambahkan pemeriksaan respons parsial sebelum pipeline dianggap berhasil.
+4. Aktifkan `trg_stock_daily_2300` hanya setelah Debug berhasil.
 
-The daily pipeline does not run the 10-year backfill. The dashboard/Static Web App is outside this ADF scope.
+Pipeline harian tidak menjalankan backfill sepuluh tahun. Dashboard di-host terpisah di Vercel dan membaca data dari Azure Function API.
