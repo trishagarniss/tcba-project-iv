@@ -8,8 +8,8 @@ import {
   BrainCircuit,
   BookOpen,
   ChartNoAxesCombined,
-  History,
   LayoutDashboard,
+  Radar,
   Search,
   Settings,
   X,
@@ -20,13 +20,13 @@ const mainNavItems = [
   { href: '/market/', matchPrefixes: ['/market'], label: 'Market Data', icon: ChartNoAxesCombined },
   { href: '/predictions/', matchPrefixes: ['/predictions'], label: 'AI Predictions', icon: BrainCircuit },
   { href: '/stocks/', matchPrefixes: ['/stocks'], label: 'Stock Analysis', icon: Search },
-  { href: '/history/', matchPrefixes: ['/history'], label: 'Historical Data', icon: History },
   {
     href: '/model-performance/',
-    matchPrefixes: ['/model-performance', '/monitoring'],
+    matchPrefixes: ['/model-performance'],
     label: 'Model Performance',
     icon: Activity,
   },
+  { href: '/monitoring/', matchPrefixes: ['/monitoring'], label: 'Pemantauan', icon: Radar },
   { href: '/methodology/', matchPrefixes: ['/methodology'], label: 'Metodologi', icon: BookOpen },
 ]
 

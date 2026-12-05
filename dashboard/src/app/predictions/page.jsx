@@ -4,9 +4,8 @@ export const metadata = { title: 'AI Predictions | LenSaham' }
 
 export default function PredictionsPage() {
   return (
-    <div className="page-wrap page-wrap-wide">
-      <div className="page-date">LENSAHAM <span className="date-divider"/> ANALISIS MODEL</div>
-      <section className="simple-heading"><p className="eyebrow">PREDIKSI MODEL</p><h1>AI Predictions</h1><p>Bandingkan estimasi return dan arah per saham. Hasil adalah keluaran model pada snapshot, bukan rekomendasi transaksi.</p></section>
+    <div className="page-wrap page-wrap-wide predictions-page">
+      <section className="simple-heading"><h1>Prediksi Saham</h1><p>Bandingkan estimasi return dan arah saham berdasarkan horizon serta model yang dipilih. Hasil ini merupakan keluaran model dari snapshot data.</p></section>
       <PredictionsTable />
     </div>
   )

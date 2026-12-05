@@ -20,8 +20,7 @@ export default function ModelPerformancePage() {
     return { label, key, kind, value }
   })
   return <div className="page-wrap page-wrap-wide">
-    <div className="page-date">LENSAHAM <span className="date-divider"/> EVALUASI HISTORIS</div>
-    <section className="simple-heading"><p className="eyebrow">MODEL PERFORMANCE</p><h1>Kinerja model</h1><p>Metrik di bawah berasal dari evaluasi holdout berbasis waktu yang tersimpan di snapshot. Nilai agregat dibobotkan menurut jumlah baris uji.</p></section>
+    <section className="simple-heading"><h1>Kinerja Model</h1><p>Metrik di bawah berasal dari evaluasi holdout berbasis waktu yang tersimpan di snapshot. Nilai agregat dibobotkan menurut jumlah baris uji.</p></section>
     <section className="kpi-grid kpi-grid-3 prediction-summary" aria-label="Ringkasan evaluasi">
       <article className="kpi-card"><span>Evaluasi sektor × horizon</span><strong>{evaluations.length || '—'}</strong><small>rekaman evaluasi tersedia</small></article>
       <article className="kpi-card"><span>Versi registry</span><strong>{market.model_registry_updated_at ? new Date(market.model_registry_updated_at).toLocaleDateString('id-ID') : '—'}</strong><small>pembaruan registry model</small></article>

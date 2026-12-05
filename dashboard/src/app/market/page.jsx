@@ -25,6 +25,8 @@ export default function MarketDataPage() {
   const [sector, setSector] = useState('')
   const [sortBy, setSortBy] = useState('dailyChange')
   const [sortDir, setSortDir] = useState('desc')
+  const [page, setPage] = useState(1)
+  const pageSize = 10
 
   const allRows = useMemo(() => (data ? getLatestMarketRows(data) : []), [data])
 
@@ -57,6 +59,9 @@ export default function MarketDataPage() {
     const advancers = validChanges.filter((row) => row.dailyChange > 0).length
     return { totalVolume, avgChange, advancers, count: filteredRows.length }
   }, [filteredRows])
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize))
+  const currentPage = Math.min(page, pageCount)
+  const visibleRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
   function toggleSort(column) {
     if (sortBy === column) {
@@ -73,7 +78,7 @@ export default function MarketDataPage() {
         <div>
           <h1>Data Pasar</h1>
           <p className="page-subtitle">
-            Harga OHLCV dan volume perdagangan sesi {formatDate(data?.as_of, settings.timezone)} untuk {allRows.length} saham BEI.
+            Informasi harga OHLCV dan volume perdagangan sesi {formatDate(data?.as_of, settings.timezone)} untuk {allRows.length} saham BEI.
           </p>
         </div>
       </div>
@@ -178,14 +183,14 @@ export default function MarketDataPage() {
                   </th>
                   <th>
                     <button type="button" className="sort-btn" onClick={() => toggleSort('dailyChange')}>
-                      Perubahan 1H
+                      Perubahan harian
                       {sortBy === 'dailyChange' && (sortDir === 'desc' ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}
                     </button>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.map((row) => (
+                {visibleRows.map((row) => (
                   <tr key={row.ticker}>
                     <td>
                       <Link href={`/stocks/${tickerSlug(row.ticker)}/`} className="ticker-cell">
@@ -226,6 +231,14 @@ export default function MarketDataPage() {
             </table>
           </div>
         )}
+        <div className="pagination-bar">
+          <span>{filteredRows.length ? `${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, filteredRows.length)} dari ${filteredRows.length} saham` : '0 saham'}</span>
+          <div className="pagination-actions">
+            <button type="button" className="pill-btn" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>Sebelumnya</button>
+            <span>Halaman {currentPage} / {pageCount}</span>
+            <button type="button" className="pill-btn" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={currentPage >= pageCount}>Berikutnya</button>
+          </div>
+        </div>
       </section>
     </div>
   )
