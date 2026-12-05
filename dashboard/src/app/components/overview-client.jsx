@@ -5,6 +5,7 @@ import Link from 'next/link'
 import {
   ArrowRight,
   ChevronDown,
+  Info,
   Layers3,
   TrendingUp,
   TrendingDown,
@@ -331,27 +332,28 @@ export default function OverviewClient() {
 
           <article className="card kpi-card">
             <div className="kpi-top">
-              <span className="card-label kpi-heading">Top 1 Saham Naik</span>
+              <span className="card-label kpi-heading">Kandidat Berpotensi Naik · 20H</span>
               <span className="kpi-icon is-positive">
                 <TrendingUp size={18} strokeWidth={1.8} />
               </span>
             </div>
-            {movers.gainers[0] ? <Link className="kpi-value text-positive" href={`/stocks/${tickerSlug(movers.gainers[0].ticker)}/`}>{tickerSlug(movers.gainers[0].ticker)}</Link> : <div className="kpi-value">—</div>}
-            <div className="kpi-meta"><span className="text-positive">{movers.gainers[0] ? formatPercent(movers.gainers[0].dailyChange, 2, settings.numberFormat) : 'Belum ada data'}</span></div>
+            {predictedGainers[0] ? <Link className="kpi-value text-positive" href={`/stocks/${tickerSlug(predictedGainers[0].ticker)}/`}>{tickerSlug(predictedGainers[0].ticker)}</Link> : <div className="kpi-value">—</div>}
+            <div className="kpi-meta"><span>{predictedGainers[0]?.company || 'Belum ada prediksi'}</span><br /><span className="text-positive">{predictedGainers[0] ? `Estimasi ${formatPercent(predictedGainers[0].forecast.value, 2, settings.numberFormat)} · ${model === 'baseline' ? 'Regresi' : 'Boosting'}` : 'Belum ada data'}</span></div>
           </article>
 
           <article className="card kpi-card">
             <div className="kpi-top">
-              <span className="card-label kpi-heading">Top 1 Saham Turun</span>
+              <span className="card-label kpi-heading">Kandidat Berpotensi Turun · 20H</span>
               <span className="kpi-icon is-negative">
                 <TrendingDown size={18} strokeWidth={1.8} />
               </span>
             </div>
-            {movers.losers[0] ? <Link className="kpi-value text-negative" href={`/stocks/${tickerSlug(movers.losers[0].ticker)}/`}>{tickerSlug(movers.losers[0].ticker)}</Link> : <div className="kpi-value">—</div>}
-            <div className="kpi-meta"><span className="text-negative">{movers.losers[0] ? formatPercent(movers.losers[0].dailyChange, 2, settings.numberFormat) : 'Belum ada data'}</span></div>
+            {predictedLosers[0] ? <Link className="kpi-value text-negative" href={`/stocks/${tickerSlug(predictedLosers[0].ticker)}/`}>{tickerSlug(predictedLosers[0].ticker)}</Link> : <div className="kpi-value">—</div>}
+            <div className="kpi-meta"><span>{predictedLosers[0]?.company || 'Belum ada prediksi'}</span><br /><span className="text-negative">{predictedLosers[0] ? `Estimasi ${formatPercent(predictedLosers[0].forecast.value, 2, settings.numberFormat)} · ${model === 'baseline' ? 'Regresi' : 'Boosting'}` : 'Belum ada data'}</span></div>
           </article>
         </section>
       )}
+      <p className="small-meta" style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Info size={13} strokeWidth={1.8} aria-hidden="true" style={{ flex: 'none' }} /><span>Prediksi model 20 hari bursa sebagai bahan analisis, bukan rekomendasi transaksi.</span></p>
 
       <section className="card overview-ticker-chart">
         <div className="card-head overview-chart-head">
