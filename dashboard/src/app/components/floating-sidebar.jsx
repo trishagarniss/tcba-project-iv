@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import {
   Activity,
   BrainCircuit,
+  BookOpen,
   ChartNoAxesCombined,
   History,
   LayoutDashboard,
@@ -22,10 +23,11 @@ const mainNavItems = [
   { href: '/history/', matchPrefixes: ['/history'], label: 'Historical Data', icon: History },
   {
     href: '/model-performance/',
-    matchPrefixes: ['/model-performance', '/monitoring', '/methodology'],
+    matchPrefixes: ['/model-performance', '/monitoring'],
     label: 'Model Performance',
     icon: Activity,
   },
+  { href: '/methodology/', matchPrefixes: ['/methodology'], label: 'Metodologi', icon: BookOpen },
 ]
 
 const bottomNavItem = {
