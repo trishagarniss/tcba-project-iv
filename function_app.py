@@ -7,6 +7,7 @@ import azure.functions as func
 
 from sectorstock.model import score_latest, train_models
 from sectorstock.drift import detect_feature_drift, evaluate_realized_performance
+from sectorstock.dashboard_data import dashboard_payload
 from sectorstock.pipeline import ingest_recent, transform
 
 app = func.FunctionApp()
@@ -33,6 +34,12 @@ def _run(operation):
 @app.route(route="health", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
 def health(req: func.HttpRequest) -> func.HttpResponse:
     return _json({"status": "ok", "service": "indonesia-multisector-stocks"})
+
+
+@app.route(route="dashboard-data", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
+def dashboard_data(req: func.HttpRequest) -> func.HttpResponse:
+    """Read-only public JSON endpoint for the dashboard's current Silver/Gold data."""
+    return _run(dashboard_payload)
 
 
 @app.route(route="ingest-daily", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
