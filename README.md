@@ -1,14 +1,14 @@
 # Prediksi Saham Multi-Sektor Indonesia
 
-Proyek ini memproses data OHLCV saham Indonesia dari lima sektor melalui lapisan Bronze, Silver, dan Gold. Azure Functions menjalankan kode pipeline, Azure Data Factory (ADF) mengatur urutannya, dan dashboard LenSaham menampilkan data Gold melalui Azure Function API.
+Proyek ini memproses data OHLCV saham Indonesia dari lima sektor melalui lapisan Bronze, Silver, dan Gold. Azure Functions menjalankan pipeline dan menyediakan API, Azure Data Factory (ADF) mengatur alur harian, dan dashboard LenSaham menampilkan data Gold serta hasil prediksi melalui Azure Function API.
 
 ## Cakupan saham dan format data
 
-Daftar ticker berada di `configs/stock_universe.csv` dan berisi 50 saham dari sektor keuangan, kesehatan, barang konsumen non-primer, properti dan real estat, serta konsumen siklikal. Simbol Yahoo menggunakan akhiran `.JK`. Data diambil dengan interval satu hari bursa (`1d`) hingga sepuluh tahun; saham yang baru tercatat wajar memiliki riwayat lebih pendek.
+Daftar ticker berada di `configs/stock_universe.csv` dan berisi 50 saham dari lima sektor: keuangan (`Financials`), kesehatan (`Healthcare`), barang konsumen primer (`Consumer Non-Cyclicals`), properti dan real estat (`Properties and Real Estate`), serta konsumen non-primer (`Consumer Cyclicals`). Simbol Yahoo Finance menggunakan akhiran `.JK`. Data diambil dengan interval satu hari bursa (`1d`) hingga sepuluh tahun; saham yang baru tercatat memiliki riwayat lebih pendek.
 
-Di Bronze, simpan satu CSV mentah untuk setiap ticker. Contoh jalur: `bronze/history/sector=financials/ticker=BBNI.JK/history.csv`. Pola yang sama digunakan untuk sektor lain agar ticker yang gagal atau belum memiliki data mudah ditemukan dan diulang. Pengambilan data historis awal juga menulis berkas ringkas `data/exports/indonesia_multisector_daily_10y.csv`. Tahap transform menambahkan nama perusahaan dan sektor dari daftar ticker, lalu menyimpan satu tabel Parquet gabungan di Silver.
+Di Bronze, satu CSV mentah disimpan untuk setiap ticker (contoh: `bronze/history/sector=financials/ticker=BBNI.JK/history.csv`). Tahap transform menambahkan nama perusahaan dan sektor dari daftar ticker, lalu menyimpan satu tabel Parquet gabungan di Silver.
 
-Kolom CSV mentah: `ticker`, `trade_date`, `open`, `high`, `low`, `close`, `adj_close`, dan `volume`. Kolom peristiwa dividen dan stock split tidak dipakai sebagai fitur model. `adj_close` sudah disesuaikan untuk aksi korporasi. Untuk menghitung gap dan rentang harga, nilai OHLC dikalikan faktor `adj_close / close` agar perubahan akibat split atau dividen tidak terbaca sebagai pergerakan harga biasa.
+Kolom CSV mentah: `ticker`, `trade_date`, `open`, `high`, `low`, `close`, `adj_close`, dan `volume`. Kolom dividen dan stock split tidak dipakai sebagai fitur model. `adj_close` sudah disesuaikan untuk aksi korporasi; untuk menghitung gap dan rentang harga, nilai OHLC dikalikan faktor `adj_close / close` agar split atau dividen tidak terbaca sebagai pergerakan harga biasa.
 
 ## Menyiapkan dan menjalankan secara lokal
 
@@ -21,7 +21,7 @@ python -m pip install -r requirements.txt
 python -m sectorstock.cli check-universe --period 10y
 ```
 
-Periksa `data/reports/universe_coverage.csv` sebelum membuat resource cloud. Pengambilan riwayat dilakukan berurutan dengan jeda antarpermintaan. Jika penyedia membatasi permintaan, proses berhenti; proses ini tidak mencoba ulang melewati batas tersebut.
+Periksa `data/reports/universe_coverage.csv` sebelum menjalankan backfill penuh:
 
 ```powershell
 python -m sectorstock.cli ingest-history --period 10y
@@ -29,29 +29,21 @@ python -m sectorstock.cli transform
 python -m sectorstock.cli features
 python -m sectorstock.cli retrain --force
 python -m sectorstock.cli score
-python -m sectorstock.cli check-drift
-python -m sectorstock.cli check-performance
 ```
 
 ## Pembersihan data dan pemodelan
 
-Tahap transform membaca tanggal dan kolom numerik, membuang baris OHLCV yang tidak valid atau memiliki hubungan high/low yang mustahil, menghapus duplikat `(ticker, trade_date)`, serta menambahkan metadata sektor dan perusahaan. Harga tidak diinterpolasi: hari libur bursa dan hari tanpa perdagangan bukan observasi yang hilang. Silver menyimpan tabel harga faktual; fitur dan label model disimpan terpisah.
+Tahap transform membaca tanggal dan kolom numerik, membuang baris OHLCV yang tidak valid, menghapus duplikat `(ticker, trade_date)`, serta menambahkan metadata sektor dan perusahaan. Hari libur bursa tidak diinterpolasi.
 
-Model menggunakan delapan fitur dari data saat ini dan masa lalu: return 1, 5, dan 20 hari bursa; gap pembukaan; rentang harga harian; volatilitas return 5 dan 20 hari; serta volume relatif 20 hari. Untuk setiap sektor, model multi-output memprediksi return kumulatif dan arah positif pada tiap horizon 1H sampai 20H. Satu artifact `.joblib` per sektor berisi empat estimator: Linear Regression, Logistic Regression, HistGradientBoostingRegressor, dan HistGradientBoostingClassifier. Prediksi tiap emiten menggunakan model sektor emiten tersebut.
+Model menggunakan delapan fitur dari data historis: return 1, 5, dan 20 hari bursa; gap pembukaan; rentang harga harian; volatilitas return 5 dan 20 hari; serta volume relatif 20 hari. Untuk setiap sektor, model multi-output memprediksi return kumulatif dan arah positif pada tiap horizon **1H sampai 20H**. Satu artifact `.joblib` per sektor berisi empat estimator: Linear Regression, Logistic Regression, HistGradientBoostingRegressor, dan HistGradientBoostingClassifier.
 
-Model sektor dilatih menggunakan saham-saham dalam sektornya, bukan satu model terpisah untuk setiap ticker. Empat estimator menghasilkan vektor 20 nilai per emiten; metrik holdout disimpan untuk setiap sektor dan horizon. Perubahan model multi-output ini **belum di-deploy ke Azure**; Function App masih memakai kode yang sudah di-deploy sampai perubahan di-push dan workflow deployment selesai.
-
-Saat scoring harian, setiap baris terbaru menghasilkan 20 rekaman prediksi per ticker (1H–20H) untuk pilihan Regresi dan Boosting. Retrain dapat dilewati jika tanggal terbaru di Silver belum berubah dan artifact multi-output sudah tersedia. Artifact lama per horizon tidak kompatibel dengan format baru; retrain pertama membuat artifact multi-output baru per sektor. Pergerakan harga tidak pasti; keluaran model adalah hasil riset, bukan saran investasi.
-
-`check-drift` membandingkan 20 sesi terbaru tiap sektor dengan 252 sesi sebelumnya. Laporan PSI dan uji Kolmogorov–Smirnov (KS) disimpan di `gold/reports/feature_drift_latest.csv` dan `.json`. Nilai p KS disesuaikan menggunakan Benjamini–Hochberg untuk seluruh pasangan sektor-fitur. PSI ≥ 0,20 atau p KS terkoreksi < 0,05 memberi peringatan drift; PSI ≥ 0,25 masuk kategori tinggi. Ambang ini panduan awal yang perlu disesuaikan dengan data proyek. Drift fitur bukan pemicu retrain otomatis.
-
-Setiap `score` juga menambahkan prediksi ke `gold/stocks/predictions_history.csv` agar return aktual pada akhir horizon dapat dievaluasi. `check-performance` mencocokkan prediksi yang sudah matang dengan hasil di Silver dan melaporkan MAE return serta balanced accuracy arah ke `gold/reports/realized_performance_latest.csv`. Laporan tidak dapat membuat arsip prediksi historis secara mundur. Evaluasi baru tersedia setelah prediksi disimpan dan masing-masing horizon 1–20 sesi berlalu. Rute Function-nya adalah `/api/check-drift` dan `/api/check-performance`; status penjadwalannya perlu diperiksa di Azure.
+Model dilatih per sektor dengan pembagian kronologis **80% latih / 20% uji** (dengan purge 20 hari bursa sebelum data uji). Metrik evaluasi holdout (MAE return dan akurasi arah untuk Regresi Linear/Logistik serta Boosting) disimpan per sektor dan horizon di Gold. Retrain dapat dilewati jika tanggal terbaru di Silver belum berubah dan artifact multi-output sudah tersedia. Versi artifact lama yang melewati batas retensi 30 hari dibersihkan saat retrain berhasil, sementara model aktif tetap dipertahankan. Pergerakan harga tidak pasti; keluaran model adalah hasil riset, bukan saran investasi.
 
 ## Azure Functions dan orkestrasi
 
 Secara lokal, pipeline menggunakan folder data proyek. Di Azure, gunakan `AZURE_STORAGE_CONNECTION_STRING` atau `AZURE_STORAGE_ACCOUNT_URL`, siapkan container Blob privat `bronze`, `silver`, dan `gold`, serta gunakan managed identity Function App untuk akses data. Jangan simpan connection string atau Function Key di Git.
 
-Rute HTTP Function:
+Rute HTTP Function yang digunakan pipeline dan dashboard:
 
 - `GET /api/health`
 - `GET /api/dashboard-data`
@@ -60,21 +52,27 @@ Rute HTTP Function:
 - `POST /api/features`
 - `POST /api/retrain`
 - `POST /api/score`
-- `POST /api/check-drift`
-- `POST /api/check-performance`
 
-Urutan ADF harian yang dirancang: ingest harian → transform → features → retrain → score → pemeriksaan drift → evaluasi prediksi yang sudah matang. Gunakan satu pemilik jadwal di ADF; jangan aktifkan Function Timer untuk alur yang sama. Pengambilan riwayat sepuluh tahun dijalankan satu kali melalui perintah lokal atau pekerjaan backfill khusus, bukan setiap hari. Resource Azure dikelola terpisah dan tidak dibuat otomatis oleh kode repository.
+Urutan ADF harian yang dirancang: `ingest-daily` → `transform` → `features` → `retrain` → `score`. Pengambilan riwayat sepuluh tahun dijalankan satu kali melalui backfill lokal/khusus, bukan setiap hari.
 
 ## Dashboard
 
-Dashboard berada di `dashboard/`. Secara lokal, jalankan `npm install` lalu `npm run dev` dari folder tersebut. Dashboard mengambil data dari endpoint Azure melalui `NEXT_PUBLIC_DASHBOARD_API_URL`; berkas `.env.local` lokal diabaikan Git. Jika endpoint belum tersedia, dashboard memakai snapshot `dashboard/public/market-snapshot.json`.
+Dashboard berada di `dashboard/`. Secara lokal, jalankan `npm install` lalu `npm run dev` dari folder tersebut. Dashboard mengambil data dari endpoint Azure melalui `NEXT_PUBLIC_DASHBOARD_API_URL`; berkas `.env.local` diabaikan Git. Jika endpoint belum tersedia, dashboard memakai snapshot `dashboard/public/market-snapshot.json`.
 
-Frontend production di-host oleh Vercel di [tcba-dashboard.vercel.app](https://tcba-dashboard.vercel.app/). Repo GitHub `trishagarniss/tcba-project-iv` terhubung ke Vercel untuk deployment dari branch `main`. Azure Function tetap menjadi sumber API dan data Gold.
+Halaman yang ditampilkan pada navigasi dashboard:
+
+- **Overview** (`/`): ringkasan indeks sektor komposit, proyeksi kurva 1H–20H, dan daftar emiten teratas.
+- **Market Data** (`/market/`): ringkasan harga pasar harian dan perbandingan sektor.
+- **AI Predictions** (`/predictions/`): tabel prediksi return, probabilitas naik, dan arah per ticker untuk horizon 1H–20H (Regresi dan Boosting).
+- **Stock Analysis** (`/stocks/`): profil emiten, grafik harga historis, serta proyeksi 1H–20H per saham.
+- **Model Performance** (`/model-performance/`): ringkasan data latih/uji, tanggal retrain terakhir, KPI MAE & akurasi (Linear/Logistik dan Boosting), serta tabel rincian holdout dengan filter sektor, horizon, model, dan pagination.
+
+Frontend production di-host oleh Vercel di [tcba-dashboard.vercel.app](https://tcba-dashboard.vercel.app/). Repo GitHub `trishagarniss/tcba-project-iv` terhubung ke Vercel untuk deployment dari branch `main`.
 
 ## GitHub dan deployment
 
-GitHub menyimpan source, riwayat perubahan, pemeriksaan CI, serta menjadi sumber deployment Vercel. Push ke branch produksi yang terhubung memicu deployment Vercel. Workflow repository menangani pemeriksaan kode dan deployment Function App ke Azure. Berkas `data/`, pengaturan lokal, `.env`, artifact model, serta virtual environment tidak disertakan di Git.
+GitHub menyimpan source, riwayat perubahan, pemeriksaan CI, serta menjadi sumber deployment Vercel dan Azure Function App melalui workflow repository. Berkas `data/`, pengaturan lokal, `.env`, artifact model, serta virtual environment tidak disertakan di Git.
 
 ## Catatan penyedia data
 
-`yfinance` adalah pustaka riset independen; penggunaan data mengikuti ketentuan Yahoo. Periksa ketentuan terbaru dan persetujuan dosen sebelum mengaktifkan permintaan harian otomatis di Azure. Lihat [dokumentasi yfinance](https://ranaroussi.github.io/yfinance/).
+`yfinance` adalah pustaka riset independen; penggunaan data mengikuti ketentuan Yahoo. Lihat [dokumentasi yfinance](https://ranaroussi.github.io/yfinance/).
