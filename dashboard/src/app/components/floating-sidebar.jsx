@@ -6,12 +6,9 @@ import { usePathname } from 'next/navigation'
 import {
   Activity,
   BrainCircuit,
-  BookOpen,
   ChartNoAxesCombined,
   LayoutDashboard,
-  Radar,
   Search,
-  Settings,
   X,
 } from 'lucide-react'
 
@@ -26,16 +23,7 @@ const mainNavItems = [
     label: 'Model Performance',
     icon: Activity,
   },
-  { href: '/monitoring/', matchPrefixes: ['/monitoring'], label: 'Pemantauan', icon: Radar },
-  { href: '/methodology/', matchPrefixes: ['/methodology'], label: 'Metodologi', icon: BookOpen },
 ]
-
-const bottomNavItem = {
-  href: '/settings/',
-  matchPrefixes: ['/settings'],
-  label: 'Pengaturan',
-  icon: Settings,
-}
 
 function isRouteActive(pathname, prefixes) {
   const clean = pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
@@ -56,9 +44,6 @@ export default function FloatingSidebar({ drawerOpen, onCloseDrawer }) {
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [drawerOpen, onCloseDrawer])
-
-  const BottomIcon = bottomNavItem.icon
-  const bottomActive = isRouteActive(pathname, bottomNavItem.matchPrefixes)
 
   return (
     <>
@@ -83,20 +68,6 @@ export default function FloatingSidebar({ drawerOpen, onCloseDrawer }) {
             )
           })}
         </div>
-
-        <div className="sidebar-divider" aria-hidden="true" />
-
-        <Link
-          href={bottomNavItem.href}
-          aria-label={bottomNavItem.label}
-          aria-current={bottomActive ? 'page' : undefined}
-          className={bottomActive ? 'sidebar-link active' : 'sidebar-link'}
-        >
-          <BottomIcon size={20} strokeWidth={1.8} />
-          <span className="sidebar-tooltip" role="tooltip">
-            {bottomNavItem.label}
-          </span>
-        </Link>
       </aside>
 
       {/* Mobile Drawer */}
@@ -121,7 +92,7 @@ export default function FloatingSidebar({ drawerOpen, onCloseDrawer }) {
         </div>
 
         <div className="drawer-links">
-          {[...mainNavItems, bottomNavItem].map(({ href, matchPrefixes, label, icon: Icon }) => {
+          {mainNavItems.map(({ href, matchPrefixes, label, icon: Icon }) => {
             const active = isRouteActive(pathname, matchPrefixes)
             return (
               <Link

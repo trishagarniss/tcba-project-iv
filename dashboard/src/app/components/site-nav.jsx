@@ -2,13 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, BookOpen, ChartNoAxesCombined, LayoutDashboard, CircleHelp, Waves } from 'lucide-react'
+import { ChartNoAxesCombined, LayoutDashboard, CircleHelp, Waves } from 'lucide-react'
 
 const links = [
   { href: '/', label: 'Ringkasan', icon: LayoutDashboard },
   { href: '/predictions/', label: 'Prediksi saham', icon: ChartNoAxesCombined },
-  { href: '/monitoring/', label: 'Pemantauan', icon: Activity },
-  { href: '/methodology/', label: 'Metode', icon: BookOpen },
 ]
 
 export default function SiteNav() {
