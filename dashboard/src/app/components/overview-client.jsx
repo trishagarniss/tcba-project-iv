@@ -27,7 +27,7 @@ import {
 import { useMarketData } from '../../lib/use-market-data'
 
 export default function OverviewClient() {
-  const { data, loading, error, retry } = useMarketData()
+  const { data, loading, error, sourceMode, retry } = useMarketData()
   const { settings, hydrated } = useSettings()
 
   const horizon = 20
@@ -300,7 +300,7 @@ export default function OverviewClient() {
       </div>
 
       {error && <ErrorBanner message={error} onRetry={retry} />}
-      {stale && data?.as_of && <StaleBanner asOf={data.as_of} timezone={settings.timezone} />}
+      {stale && data?.as_of && <StaleBanner asOf={data.as_of} sourceMode={sourceMode} timezone={settings.timezone} />}
 
       {loading && !data ? (
         <SkeletonCards count={4} />

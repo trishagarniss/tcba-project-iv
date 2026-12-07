@@ -80,12 +80,16 @@ export function ErrorBanner({ message, onRetry }) {
   )
 }
 
-export function StaleBanner({ asOf, timezone = 'WIB' }) {
+export function StaleBanner({ asOf, sourceMode = 'snapshot', timezone = 'WIB' }) {
+  const staleMessage = sourceMode === 'api'
+    ? 'data dari Azure Gold API belum diperbarui sejak tanggal tersebut.'
+    : 'snapshot lokal statis dan belum terhubung ke pembaruan harian otomatis.'
+
   return (
     <div className="stale-banner" role="status">
       <AlertTriangle size={16} strokeWidth={1.8} aria-hidden="true" />
       <span>
-        Data terakhir bertanggal <strong>{formatDate(asOf, timezone)}</strong> (snapshot lokal statis, belum menarik harga bursa harian secara otomatis).
+        Data terakhir bertanggal <strong>{formatDate(asOf, timezone)}</strong> ({staleMessage})
       </span>
     </div>
   )
