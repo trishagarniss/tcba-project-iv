@@ -47,7 +47,7 @@ Rute HTTP Function yang digunakan pipeline dan dashboard:
 
 - `GET /api/health`
 - `GET /api/dashboard-data`
-- `GET /api/consumer-data` — data Silver/Gold untuk konsumen API, memerlukan Function Key di backend. Query opsional: `dataset=prices|predictions`, `ticker`, `from`, `to`, `page`, dan `page_size` (maksimal 1000).
+- `GET /api/consumer-data` — data Silver/Gold untuk konsumen API, memerlukan access token Microsoft Entra dengan app role `Stocks.Read.All`. Query opsional: `dataset=prices|predictions`, `ticker`, `from`, `to`, `page`, dan `page_size` (maksimal 1000). Konfigurasikan `ENTRA_TENANT_ID` dan `ENTRA_API_AUDIENCE` di environment Function App.
 - `POST /api/ingest-daily`
 - `POST /api/transform`
 - `POST /api/features`

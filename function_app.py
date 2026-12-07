@@ -10,6 +10,7 @@ from sectorstock.drift import detect_feature_drift, evaluate_realized_performanc
 from sectorstock.dashboard_data import dashboard_payload
 from sectorstock.pipeline import ingest_recent, transform
 from sectorstock.consumer_api import get_consumer_data
+from sectorstock.entra_auth import validate_consumer_token
 
 app = func.FunctionApp()
 
@@ -43,9 +44,12 @@ def dashboard_data(req: func.HttpRequest) -> func.HttpResponse:
     return _run(dashboard_payload)
 
 
-@app.route(route="consumer-data", methods=["GET"], auth_level=func.AuthLevel.FUNCTION)
+@app.route(route="consumer-data", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
 def consumer_data(req: func.HttpRequest) -> func.HttpResponse:
-    """Paginated market data for approved API consumers, protected by a Function Key."""
+    """Paginated market data protected by a Microsoft Entra access token and app role."""
+    auth_error = validate_consumer_token(req.headers.get("Authorization"))
+    if auth_error:
+        return _json(auth_error[0], auth_error[1])
     return _run(lambda: get_consumer_data(req.params))
 
 
