@@ -9,6 +9,7 @@ from sectorstock.model import score_latest, train_models
 from sectorstock.drift import detect_feature_drift, evaluate_realized_performance
 from sectorstock.dashboard_data import dashboard_payload
 from sectorstock.pipeline import ingest_recent, transform
+from sectorstock.consumer_api import get_consumer_data
 
 app = func.FunctionApp()
 
@@ -40,6 +41,12 @@ def health(req: func.HttpRequest) -> func.HttpResponse:
 def dashboard_data(req: func.HttpRequest) -> func.HttpResponse:
     """Read-only public JSON endpoint for the dashboard's current Silver/Gold data."""
     return _run(dashboard_payload)
+
+
+@app.route(route="consumer-data", methods=["GET"], auth_level=func.AuthLevel.FUNCTION)
+def consumer_data(req: func.HttpRequest) -> func.HttpResponse:
+    """Paginated market data for approved API consumers, protected by a Function Key."""
+    return _run(lambda: get_consumer_data(req.params))
 
 
 @app.route(route="ingest-daily", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
