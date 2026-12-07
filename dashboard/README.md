@@ -18,11 +18,15 @@ npm install
 npm run dev
 ```
 
-Buat `dashboard/.env.local` dengan isi berikut agar dashboard lokal menggunakan API Azure:
+Untuk menguji proxy lokal, buat `dashboard/.env.local`:
 
 ```dotenv
-NEXT_PUBLIC_DASHBOARD_API_URL=https://func-tcba-idxsector-ctg8beftf8hgbqev.indonesiacentral-01.azurewebsites.net/api/dashboard-data
+NEXT_PUBLIC_DASHBOARD_API_URL=/api/dashboard-data
+AZURE_DASHBOARD_URL=https://func-tcba-idxsector-ctg8beftf8hgbqev.indonesiacentral-01.azurewebsites.net/api/dashboard-data
+AZURE_DASHBOARD_FUNCTION_KEY=<function-key-khusus-dashboard_data>
 ```
+
+Jangan commit `.env.local` atau menaruh Function key pada variabel berawalan `NEXT_PUBLIC_`. Di Vercel, atur tiga variabel yang sama pada Project Settings → Environment Variables; `AZURE_DASHBOARD_URL` dan `AZURE_DASHBOARD_FUNCTION_KEY` hanya dipakai server-side. Setelah mengubah variabel, deploy ulang.
 
 Buka `http://localhost:3000`. Jika variabel API tidak diatur, dashboard membaca `public/market-snapshot.json`. Label sumber data dan tanggal menunjukkan data yang berhasil dimuat.
 
@@ -41,6 +45,6 @@ npm run lint
 npm run build
 ```
 
-Next.js menghasilkan halaman statis dan halaman detail ticker yang diprerender. Frontend production di-host oleh Vercel di [tcba-dashboard.vercel.app](https://tcba-dashboard.vercel.app/). Repo GitHub `trishagarniss/tcba-project-iv` terhubung ke Vercel; push ke branch `main` memicu build dan deployment. Vercel menyimpan `NEXT_PUBLIC_DASHBOARD_API_URL` untuk build production. Endpoint Azure mengembalikan JSON dengan skema yang sama seperti snapshot lokal.
+Next.js menghasilkan halaman statis dan halaman detail ticker yang diprerender, serta menjalankan route proxy `/api/dashboard-data` sebagai fungsi server Vercel. Frontend production di-host oleh Vercel di [tcba-dashboard.vercel.app](https://tcba-dashboard.vercel.app/). Repo GitHub `trishagarniss/tcba-project-iv` terhubung ke Vercel; push ke branch `main` memicu build dan deployment. Dashboard memanggil proxy Vercel, yang meneruskan request ke Azure dengan Function key server-side. Endpoint Azure mengembalikan JSON dengan skema yang sama seperti snapshot lokal.
 
 UI memakai ikon Lucide. Kode ticker dipakai sebagai identitas saham; logo perusahaan tidak ditarik dari sumber yang belum diverifikasi. Semua estimasi bersifat riset dan bukan rekomendasi investasi.
