@@ -38,9 +38,9 @@ def health(req: func.HttpRequest) -> func.HttpResponse:
     return _json({"status": "ok", "service": "indonesia-multisector-stocks"})
 
 
-@app.route(route="dashboard-data", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
+@app.route(route="dashboard-data", methods=["GET"], auth_level=func.AuthLevel.FUNCTION)
 def dashboard_data(req: func.HttpRequest) -> func.HttpResponse:
-    """Read-only public JSON endpoint for the dashboard's current Silver/Gold data."""
+    """Read-only JSON endpoint for the dashboard's current Silver/Gold data."""
     return _run(dashboard_payload)
 
 
