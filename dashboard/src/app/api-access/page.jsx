@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Check, Copy, KeyRound, MailCheck, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, KeyRound } from 'lucide-react'
 
 const API_URL = 'https://func-tcba-idxsector-ctg8beftf8hgbqev.indonesiacentral-01.azurewebsites.net/api/consumer-data?dataset=overview'
 
@@ -13,7 +13,7 @@ export default function ApiAccessPage() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [issued, setIssued] = useState(null)
-  const [copied, setCopied] = useState(false)
+  const [copiedField, setCopiedField] = useState('')
 
   useEffect(() => {
     const verification = new URLSearchParams(window.location.hash.slice(1)).get('verification')
@@ -70,68 +70,144 @@ export default function ApiAccessPage() {
     }
   }
 
-  async function copyToken() {
-    if (!issued?.access_token) return
-    await navigator.clipboard.writeText(issued.access_token)
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1800)
+  async function copyText(field, value) {
+    if (!value) return
+    await navigator.clipboard.writeText(value)
+    setCopiedField(field)
+    window.setTimeout(() => setCopiedField(''), 1800)
   }
 
+  const curlExample = `curl -sS -H "Authorization: Bearer ${issued?.access_token || '<token>'}" "${API_URL}"`
+
   return (
-    <div className="page-wrap api-access-page">
-      <header className="simple-heading api-access-heading">
-        <p className="eyebrow">LENSAHAM · DATA API</p>
-        <h1>Akses data untuk organisasi</h1>
-        <p>Daftarkan email organisasi untuk menerima token API. Token memberi akses ke data overview dan berlaku selama 12 jam.</p>
+    <div className="page-wrap page-wrap-wide api-access-page">
+      <header className="simple-heading">
+        <h1>Akses API</h1>
+        <p>Daftarkan email organisasi untuk menerbitkan token Bearer berdurasi 12 jam ke endpoint data overview.</p>
       </header>
 
+      {issued && (
+        <section className="api-issued-token" aria-live="polite">
+          <div className="api-issued-heading">
+            <KeyRound size={18} />
+            <div>
+              <strong>Token API aktif</strong>
+              <span>Berlaku sampai {new Date(issued.expires_at).toLocaleString('id-ID')}</span>
+            </div>
+          </div>
+          <div className="api-token-value">
+            <code>{issued.access_token}</code>
+            <button type="button" onClick={() => copyText('token', issued.access_token)} aria-label="Salin token API">
+              {copiedField === 'token' ? <Check size={16} /> : <Copy size={16} />}
+              {copiedField === 'token' ? 'Tersalin' : 'Salin token'}
+            </button>
+          </div>
+          <p>Simpan token sekarang. Token tidak disimpan sebagai teks terbaca dan tidak dapat ditampilkan ulang.</p>
+        </section>
+      )}
+
       <div className="api-access-grid">
-        <section className="api-access-card">
-          <div className="api-access-card-icon"><MailCheck size={19} /></div>
-          <p className="eyebrow">VERIFIKASI EMAIL</p>
-          <h2>Minta akses API</h2>
-          <p className="api-access-copy">Tautan verifikasi dikirim lewat email dan hanya dapat dipakai sekali. Setelah diverifikasi, token muncul di halaman ini.</p>
+        <section className="api-access-panel">
+          <h2>Pendaftaran token</h2>
+          <p className="api-access-copy">Tautan verifikasi dikirim sekali pakai ke email yang didaftarkan. Setelah dikonfirmasi, token langsung terbit di halaman ini.</p>
+
           {pendingVerification && (
             <div className="api-verify-confirm">
-              <strong>Konfirmasi email</strong>
-              <span>Tautan valid. Tekan tombol untuk menyelesaikan verifikasi dan menerbitkan token.</span>
-              <button className="api-access-submit" type="button" onClick={confirmVerification} disabled={busy}>{busy ? 'Memverifikasi…' : 'Verifikasi dan terbitkan token'} <Check size={16} /></button>
+              <strong>Konfirmasi verifikasi email</strong>
+              <span>Tautan valid. Lanjutkan untuk menerbitkan token akses.</span>
+              <button className="api-access-submit" type="button" onClick={confirmVerification} disabled={busy}>
+                {busy ? 'Memverifikasi…' : 'Terbitkan token'} <Check size={16} />
+              </button>
             </div>
           )}
+
           <form className="api-access-form" onSubmit={requestVerification}>
-            <label htmlFor="api-org">Nama organisasi</label>
-            <input id="api-org" name="organization" autoComplete="organization" maxLength={120} required value={organization} onChange={(event) => setOrganization(event.target.value)} placeholder="Contoh: Riset Nusantara" />
-            <label htmlFor="api-email">Email organisasi</label>
-            <input id="api-email" name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nama@organisasi.id" />
+            <div className="api-field">
+              <label htmlFor="api-org">Nama organisasi</label>
+              <input
+                id="api-org"
+                name="organization"
+                autoComplete="organization"
+                maxLength={120}
+                required
+                value={organization}
+                onChange={(event) => setOrganization(event.target.value)}
+                placeholder="Contoh: Riset Nusantara"
+              />
+            </div>
+            <div className="api-field">
+              <label htmlFor="api-email">Email organisasi</label>
+              <input
+                id="api-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="nama@organisasi.id"
+              />
+            </div>
             <button className="api-access-submit" type="submit" disabled={busy}>
               {busy ? 'Memproses…' : 'Kirim tautan verifikasi'} <ArrowUpRight size={16} />
             </button>
           </form>
-          {notice && <p className="api-access-notice" role="status"><Check size={16} />{notice}</p>}
+
+          {notice && <p className="api-access-notice" role="status"><Check size={16} /><span>{notice}</span></p>}
           {error && <p className="api-access-error" role="alert">{error}</p>}
+
+          <p className="api-access-note">Simpan token di sisi server organisasi, jangan di kode frontend publik. Token yang kedaluwarsa atau dicabut dapat diperbarui dengan meminta tautan verifikasi baru.</p>
         </section>
 
-        <aside className="api-access-card api-access-guide">
-          <div className="api-access-card-icon"><ShieldCheck size={19} /></div>
-          <p className="eyebrow">CARA PAKAI</p>
-          <h2>Token singkat, akses terkontrol</h2>
-          <ol>
-            <li>Verifikasi email yang kamu daftarkan.</li>
-            <li>Salin token dan simpan di aplikasi/server organisasi, jangan taruh di kode frontend publik.</li>
-            <li>Kirim token sebagai header <code>Authorization: Bearer</code> saat meminta data.</li>
-          </ol>
-          <div className="api-endpoint"><span>OVERVIEW ENDPOINT</span><code>{API_URL}</code></div>
-          <p className="api-access-copy">Token kedaluwarsa setelah 12 jam. Minta tautan email baru untuk menerbitkan token pengganti. Akses dapat dicabut oleh pengelola.</p>
+        <aside className="api-access-panel api-access-spec">
+          <h2>Spesifikasi endpoint</h2>
+          <dl className="api-spec-list">
+            <div className="api-spec-row">
+              <dt>Metode &amp; rute</dt>
+              <dd><code>GET /api/consumer-data</code></dd>
+            </div>
+            <div className="api-spec-row">
+              <dt>Dataset</dt>
+              <dd><code>overview</code></dd>
+            </div>
+            <div className="api-spec-row">
+              <dt>Autentikasi</dt>
+              <dd><code>Authorization: Bearer &lt;token&gt;</code></dd>
+            </div>
+            <div className="api-spec-row">
+              <dt>Masa berlaku</dt>
+              <dd className="tabular">12 jam</dd>
+            </div>
+            <div className="api-spec-row">
+              <dt>Batas permintaan</dt>
+              <dd className="tabular">60 / menit</dd>
+            </div>
+          </dl>
+
+          <div className="api-code-block">
+            <div className="api-code-head">
+              <span>Endpoint URL</span>
+              <button type="button" onClick={() => copyText('url', API_URL)}>
+                {copiedField === 'url' ? <Check size={14} /> : <Copy size={14} />}
+                {copiedField === 'url' ? 'Tersalin' : 'Salin'}
+              </button>
+            </div>
+            <code>{API_URL}</code>
+          </div>
+
+          <div className="api-code-block">
+            <div className="api-code-head">
+              <span>Contoh curl</span>
+              <button type="button" onClick={() => copyText('curl', curlExample)}>
+                {copiedField === 'curl' ? <Check size={14} /> : <Copy size={14} />}
+                {copiedField === 'curl' ? 'Tersalin' : 'Salin'}
+              </button>
+            </div>
+            <code>{curlExample}</code>
+          </div>
         </aside>
       </div>
-
-      {issued && (
-        <section className="api-issued-token" aria-live="polite">
-          <div className="api-issued-heading"><KeyRound size={19} /><div><strong>Token API berhasil diterbitkan</strong><span>Berlaku sampai {new Date(issued.expires_at).toLocaleString('id-ID')}</span></div></div>
-          <div className="api-token-value"><code>{issued.access_token}</code><button type="button" onClick={copyToken} aria-label="Salin token API">{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Tersalin' : 'Salin token'}</button></div>
-          <p>Simpan token sekarang. Demi keamanan, token tidak disimpan sebagai teks terbaca dan tidak dapat ditampilkan ulang.</p>
-        </section>
-      )}
     </div>
   )
 }
