@@ -47,7 +47,9 @@ Rute HTTP Function yang digunakan pipeline dan dashboard:
 
 - `GET /api/health`
 - `GET /api/dashboard-data`
-- `GET /api/consumer-data` — data Silver/Gold untuk konsumen API, memerlukan access token Microsoft Entra dengan app role `Stocks.Read.All`. Query opsional: `dataset=prices|predictions`, `ticker`, `from`, `to`, `page`, dan `page_size` (maksimal 1000). Konfigurasikan `ENTRA_TENANT_ID` dan `ENTRA_API_AUDIENCE` di environment Function App.
+- `GET /api/consumer-data` — data Silver/Gold untuk konsumen; menerima token API `Bearer lsh_...` yang diterbitkan setelah verifikasi email ACS, serta token Microsoft Entra lama bila masih dikonfigurasi. `dataset=overview` mengembalikan seluruh payload Overview (ticker, prediksi, riwayat harga 90 sesi, drift, evaluasi, dan metadata) dalam satu respons. `dataset=prices|predictions` memberi halaman data; query filter opsional: `ticker`, `from`, `to`, `page`, dan `page_size` (maksimal 1000).
+- `POST /api/consumer/register` dan `POST /api/consumer/verify` — registrasi dan verifikasi email konsumen. Keduanya menggunakan function key `consumer_gateway` dan dipanggil melalui proxy Vercel.
+- `POST /api/consumer/revoke` — cabut akses berdasarkan email; gunakan function key `consumer_gateway` hanya dari lingkungan admin tepercaya. `/api/consumer/restore` mengaktifkan kembali konsumen yang dicabut.
 - `POST /api/ingest-daily`
 - `POST /api/transform`
 - `POST /api/features`
@@ -55,6 +57,16 @@ Rute HTTP Function yang digunakan pipeline dan dashboard:
 - `POST /api/score`
 
 Urutan ADF harian yang dirancang: `ingest-daily` → `transform` → `features` → `retrain` → `score`. Pengambilan riwayat sepuluh tahun dijalankan satu kali melalui backfill lokal/khusus, bukan setiap hari.
+
+### Akses API konsumen
+
+Footer dashboard menyediakan halaman `/api-access/`. Konsumen memasukkan nama organisasi dan email, menerima tautan verifikasi dari Azure Communication Services (ACS) Email, lalu token Bearer 12 jam ditampilkan satu kali di halaman setelah verifikasi. Token disimpan sebagai hash di Blob Storage (Gold), memiliki scope overview/prices/predictions, dibatasi 60 permintaan per menit per token, dan dapat dicabut per email melalui `POST /api/consumer/revoke`. Permintaan email dibatasi satu per menit dan maksimal lima per alamat per 24 jam.
+
+Konfigurasi Function App: `ACS_EMAIL_CONNECTION_STRING`, `ACS_EMAIL_SENDER` (alamat MailFrom dari domain yang sudah terhubung/terverifikasi di ACS Email), dan `PUBLIC_APP_URL=https://tcba-dashboard.vercel.app`. Jangan commit connection string. Pastikan container Gold privat dan Function App dapat menulis ke sana melalui managed identity atau connection string penyimpanan yang sudah dipakai pipeline.
+
+Konfigurasi Vercel (Production): `AZURE_CONSUMER_API_URL=https://func-tcba-idxsector-ctg8beftf8hgbqev.indonesiacentral-01.azurewebsites.net/api/consumer` (Config) dan `AZURE_CONSUMER_FUNCTION_KEY` (Secret, function key khusus `consumer_gateway`). Setelah set environment, deploy ulang Vercel dan Function App. Endpoint data yang diberikan untuk konsumen adalah Azure `/api/consumer-data?dataset=overview`; konsumen mengirim `Authorization: Bearer <token>`.
+
+ACS Email dikenai biaya sesuai jumlah email dan data yang dikirim. Email dan nama organisasi tetap tersimpan di container Gold untuk mengelola penerbitan/pencabutan; hapus data konsumen secara manual bila tidak lagi diperlukan. Alur ini tidak mengirim email sampai ACS, MailFrom, storage, dan deployment dikonfigurasi.
 
 ## Dashboard
 
@@ -67,6 +79,7 @@ Halaman yang ditampilkan pada navigasi dashboard:
 - **AI Predictions** (`/predictions/`): tabel prediksi return, probabilitas naik, dan arah per ticker untuk horizon 1H–20H (Regresi dan Boosting).
 - **Stock Analysis** (`/stocks/`): profil emiten, grafik harga historis, serta proyeksi 1H–20H per saham.
 - **Model Performance** (`/model-performance/`): ringkasan data latih/uji, tanggal retrain terakhir, KPI MAE & akurasi (Linear/Logistik dan Boosting), serta tabel rincian holdout dengan filter sektor, horizon, model, dan pagination.
+- **Akses API** (`/api-access/`): daftar organisasi, verifikasi email, dan salin token API.
 
 Frontend production di-host oleh Vercel di [tcba-dashboard.vercel.app](https://tcba-dashboard.vercel.app/). Repo GitHub `trishagarniss/tcba-project-iv` terhubung ke Vercel untuk deployment dari branch `main`.
 

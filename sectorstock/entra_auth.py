@@ -31,6 +31,16 @@ def _jwks_client(jwks_uri: str) -> PyJWKClient:
 
 def validate_consumer_token(authorization: str | None) -> tuple[dict, int] | None:
     """Return an API error and status, or None when the Entra token is authorized."""
+    if authorization and authorization.lower().startswith("bearer "):
+        candidate = authorization.split(None, 1)[1].strip()
+        if candidate.startswith("lsh_"):
+            from sectorstock.consumer_registry import validate_api_key
+
+            try:
+                return validate_api_key(authorization)
+            except Exception:
+                return {"error": "Validasi token sementara tidak tersedia."}, 503
+
     if not authorization or not authorization.lower().startswith("bearer "):
         return {"error": "A Bearer access token is required."}, 401
 

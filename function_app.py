@@ -11,6 +11,7 @@ from sectorstock.dashboard_data import dashboard_payload
 from sectorstock.pipeline import ingest_recent, transform
 from sectorstock.consumer_api import get_consumer_data
 from sectorstock.entra_auth import validate_consumer_token
+from sectorstock.consumer_registry import ConsumerActionError, consumer_action
 
 app = func.FunctionApp()
 
@@ -46,11 +47,32 @@ def dashboard_data(req: func.HttpRequest) -> func.HttpResponse:
 
 @app.route(route="consumer-data", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
 def consumer_data(req: func.HttpRequest) -> func.HttpResponse:
-    """Paginated market data protected by a Microsoft Entra access token and app role."""
+    """Market data protected by an email-verified API token or Entra access token."""
     auth_error = validate_consumer_token(req.headers.get("Authorization"))
     if auth_error:
         return _json(auth_error[0], auth_error[1])
     return _run(lambda: get_consumer_data(req.params))
+
+
+@app.route(route="consumer/{action}", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)
+def consumer_gateway(req: func.HttpRequest) -> func.HttpResponse:
+    """Registration, email verification, token issuance, and admin revocation."""
+    action = req.route_params.get("action", "")
+    try:
+        body = req.get_json()
+    except ValueError:
+        body = {}
+    if not isinstance(body, dict):
+        return _json({"error": "Body harus berupa objek JSON."}, 400)
+    try:
+        return _json(consumer_action(action, body))
+    except ConsumerActionError as exc:
+        return _json({"error": str(exc)}, exc.status_code)
+    except ValueError as exc:
+        return _json({"error": str(exc)}, 400)
+    except Exception:
+        logging.exception("Consumer gateway operation failed")
+        return _json({"error": "Permintaan gagal diproses; periksa log Function App."}, 500)
 
 
 @app.route(route="ingest-daily", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)

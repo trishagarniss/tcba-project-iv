@@ -24,9 +24,13 @@ Untuk menguji proxy lokal, buat `dashboard/.env.local`:
 NEXT_PUBLIC_DASHBOARD_API_URL=/api/dashboard-data
 AZURE_DASHBOARD_URL=https://func-tcba-idxsector-ctg8beftf8hgbqev.indonesiacentral-01.azurewebsites.net/api/dashboard-data
 AZURE_DASHBOARD_FUNCTION_KEY=<function-key-khusus-dashboard_data>
+AZURE_CONSUMER_API_URL=https://func-tcba-idxsector-ctg8beftf8hgbqev.indonesiacentral-01.azurewebsites.net/api/consumer
+AZURE_CONSUMER_FUNCTION_KEY=<function-key-khusus-consumer_gateway>
 ```
 
 Jangan commit `.env.local` atau menaruh Function key pada variabel berawalan `NEXT_PUBLIC_`. Di Vercel, atur tiga variabel yang sama pada Project Settings → Environment Variables; `AZURE_DASHBOARD_URL` dan `AZURE_DASHBOARD_FUNCTION_KEY` hanya dipakai server-side. Setelah mengubah variabel, deploy ulang.
+
+Halaman **Akses API** ada di footer. Proxy `/api/consumer/[action]` hanya meneruskan `register` dan `verify` ke Azure Function menggunakan `AZURE_CONSUMER_FUNCTION_KEY`; key tidak dikirim ke browser. Di Vercel, simpan `AZURE_CONSUMER_API_URL` sebagai Config dan `AZURE_CONSUMER_FUNCTION_KEY` sebagai Secret, lalu deploy ulang setelah semua app settings Azure siap.
 
 Buka `http://localhost:3000`. Jika variabel API tidak diatur, dashboard membaca `public/market-snapshot.json`. Label sumber data dan tanggal menunjukkan data yang berhasil dimuat.
 
@@ -37,6 +41,7 @@ Buka `http://localhost:3000`. Jika variabel API tidak diatur, dashboard membaca 
 - `/stocks/BBRI/` detail harga dan dua horizon (5 dan 20 hari bursa; tersedia untuk ticker di universe)
 - `/monitoring/` laporan drift fitur dan status evaluasi hasil aktual
 - `/methodology/` fitur, target, model, dan alur evaluasi
+- `/api-access/` pendaftaran organisasi, verifikasi email, dan penerbitan token Bearer 12 jam melalui ACS Email
 
 ## Build dan hosting
 

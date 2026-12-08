@@ -4,6 +4,9 @@
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "FUNCTIONS_WORKER_RUNTIME": "python",
     "DATA_ROOT": "data",
-    "REQUEST_PAUSE_SECONDS": "1"
+    "REQUEST_PAUSE_SECONDS": "1",
+    "ACS_EMAIL_CONNECTION_STRING": "",
+    "ACS_EMAIL_SENDER": "",
+    "PUBLIC_APP_URL": "http://localhost:3000"
   }
 }

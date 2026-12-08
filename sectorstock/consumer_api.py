@@ -4,6 +4,7 @@ from io import BytesIO
 
 import pandas as pd
 
+from sectorstock.dashboard_data import dashboard_payload
 from sectorstock.pipeline import read_silver
 from sectorstock.storage import DataStore
 
@@ -51,10 +52,12 @@ def _records(frame: pd.DataFrame) -> list[dict]:
 
 
 def get_consumer_data(params) -> dict:
-    """Return filtered Silver prices or Gold predictions in bounded pages."""
+    """Return the full dashboard overview or filtered Silver/Gold data pages."""
     dataset = (params.get("dataset") or "prices").strip().lower()
+    if dataset == "overview":
+        return dashboard_payload()
     if dataset not in {"prices", "predictions"}:
-        raise ValueError("Parameter 'dataset' harus 'prices' atau 'predictions'.")
+        raise ValueError("Parameter 'dataset' harus 'overview', 'prices', atau 'predictions'.")
 
     page = _positive_int(params.get("page"), "page", 1)
     page_size = _positive_int(params.get("page_size"), "page_size", DEFAULT_PAGE_SIZE)

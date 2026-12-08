@@ -1,5 +1,6 @@
 azure-functions>=1.21,<2
 azure-identity>=1.17,<2
+azure-communication-email>=1.1,<2
 azure-storage-blob>=12.22,<13
 joblib>=1.4,<2
 numpy>=1.26,<3
